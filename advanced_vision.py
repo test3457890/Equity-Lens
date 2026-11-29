@@ -32,11 +32,12 @@ class CNN:
         flat=pool.reshape(len(x),-1)
         return flat@self.head+self.offset,(windows,z,flat)
 
-    def fit(self,x,y,seed=42,epochs=24):
+    def fit(self,x,y,seed=42,epochs=24,cancel=None):
         rng=np.random.default_rng(seed)
         for _ in range(epochs):
             order=rng.permutation(len(x))
             for start in range(0,len(x),32):
+                if cancel is not None and cancel.is_set():raise InterruptedError('Cancelled')
                 ids=order[start:start+32]
                 logits,(windows,z,flat)=self.forward(x[ids])
                 error=softmax(logits)
@@ -64,7 +65,7 @@ class TorchCNN:
         torch.manual_seed(seed)
         self.net=torch.nn.Sequential(torch.nn.Conv2d(1,8,3),torch.nn.ReLU(),torch.nn.AvgPool2d(2),
                                      torch.nn.Flatten(),torch.nn.Linear(8*7*7,3)).cpu()
-    def fit(self,x,y,seed=42,epochs=24):
+    def fit(self,x,y,seed=42,epochs=24,cancel=None):
         torch=self.torch
         optimizer=torch.optim.SGD(self.net.parameters(),lr=.08)
         rng=np.random.default_rng(seed)
@@ -73,6 +74,7 @@ class TorchCNN:
         for _ in range(epochs):
             order=rng.permutation(len(x))
             for start in range(0,len(x),32):
+                if cancel is not None and cancel.is_set():raise InterruptedError('Cancelled')
                 ids=order[start:start+32]
                 optimizer.zero_grad()
                 loss=torch.nn.functional.cross_entropy(self.net(xt[ids]),yt[ids])
@@ -93,7 +95,7 @@ def calibration(y,prob):
     return {"ece_10_bins":ece,"multiclass_brier":float(np.mean(np.sum((prob-truth)**2,axis=1))),
             "nll":float(-np.log(np.clip(prob[np.arange(len(y)),y],1e-12,1)).mean())}
 
-def benchmark(seed=42,backend="numpy"):
+def benchmark(seed=42,backend="numpy",cancel=None):
     if backend not in ("numpy","torch"):raise ValueError("Unknown CNN backend")
     train=vehicle_lab.generate(seed,"train",180)
     val=vehicle_lab.generate(seed,"validation",60)
@@ -102,7 +104,7 @@ def benchmark(seed=42,backend="numpy"):
     yval=np.array([s.label for s in val])
     ytest=np.array([s.label for s in test])
     model=CNN(seed) if backend=="numpy" else TorchCNN(seed)
-    model.fit(batch(train),ytrain,seed)
+    model.fit(batch(train),ytrain,seed,cancel=cancel)
     logits=model.logits(batch(val))
     temperature=min((.5,.75,1.,1.5,2.,3.),key=lambda t:calibration(yval,softmax(logits/t))["nll"])
     pv=softmax(logits/temperature)
@@ -111,6 +113,7 @@ def benchmark(seed=42,backend="numpy"):
     threshold=max(candidates,default=.34)
     rows=[]
     for condition in vehicle_lab.CONDITIONS:
+        if cancel is not None and cancel.is_set():raise InterruptedError('Cancelled')
         logits=model.logits(batch(test,condition))
         prob=softmax(logits/temperature)
         m=vehicle_lab.metrics(ytest,prob,threshold)
