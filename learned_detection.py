@@ -22,6 +22,7 @@ class Scene:
     ident:str
     image:Image.Image
     objects:list
+    mask:Image.Image|None=None
 
 def generate(seed=42,split="test",n=24):
     if split not in ("train","validation","test") or type(n)!=int or not 3<=n<=200:raise ValueError("Invalid synthetic split")
@@ -29,6 +30,7 @@ def generate(seed=42,split="test",n=24):
     result=[]
     for i in range(n):
         im=Image.new("RGB",SIZE,(145,179,202));d=ImageDraw.Draw(im)
+        mask=Image.new("L",SIZE,0);md=ImageDraw.Draw(mask)
         horizon=int(rng.integers(26,39))
         d.rectangle((0,horizon,127,95),fill=(95,122,81))
         d.polygon([(49,horizon),(80,horizon),(127,95),(0,95)],fill=(69,73,77))
@@ -48,18 +50,22 @@ def generate(seed=42,split="test",n=24):
             else:continue
             if label==0:
                 d.ellipse((x+1,y+1,x+w-2,y+h-2),fill=(200,42,44),outline=(245,240,225),width=2)
+                md.ellipse((x+1,y+1,x+w-2,y+h-2),fill=label+1)
                 d.rectangle((x+w//2-2,y+4,x+w//2+2,y+h-5),fill=(243,231,211))
             elif label==1:
                 d.rounded_rectangle((x+1,y+3,x+w-2,y+h-4),radius=3,fill=(42,91,180),outline=(20,38,70))
+                md.rounded_rectangle((x+1,y+3,x+w-2,y+h-4),radius=3,fill=label+1)
                 d.rectangle((x+w//3,y+4,x+2*w//3,y+h//2),fill=(180,221,230))
-                for xx in (x+4,x+w-7):d.rectangle((xx,y+h-5,xx+3,y+h-2),fill=(22,22,26))
+                for xx in (x+4,x+w-7):
+                    d.rectangle((xx,y+h-5,xx+3,y+h-2),fill=(22,22,26));md.rectangle((xx,y+h-5,xx+3,y+h-2),fill=label+1)
             else:
                 d.rectangle((x+1,y+2,x+w-2,y+h-3),fill=(225,147,38),outline=(85,62,32),width=1)
+                md.rectangle((x+1,y+2,x+w-2,y+h-3),fill=label+1)
                 for xx in range(x+4,x+w-3,7):d.line((xx,y+3,xx,y+h-4),fill=(240,239,218),width=2)
             objs.append({"label":label,"box":box})
         # Negative scenes include an independent distracting colored patch.
         if not objs:d.rectangle((12,58,19,64),fill=(180,51,52))
-        result.append(Scene(f"{seed}:{split}:{i}",im,objs))
+        result.append(Scene(f"{seed}:{split}:{i}",im,objs,mask))
     return result
 
 def manifest(scenes):
@@ -67,6 +73,7 @@ def manifest(scenes):
     for s in scenes:
         h.update(json.dumps([s.ident,s.objects],sort_keys=True,separators=(",",":")).encode())
         h.update(s.image.tobytes())
+        if s.mask is not None:h.update(s.mask.tobytes())
     return {"scenes":len(scenes),"objects":sum(len(s.objects) for s in scenes),"sha256":h.hexdigest()}
 
 def windows():
