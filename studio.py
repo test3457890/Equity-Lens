@@ -25,7 +25,7 @@ import privacy_lab
 import media_privacy
 from PIL import Image, ImageDraw, ImageTk
 
-VERSION = "0.6.0-alpha"
+from version import VERSION
 BG, INK, NAVY = "#dbe0e5", "#202b37", "#344a60"
 LABS = ["Python foundations", "Linear regression", "Logistic regression", "Text sentiment", "Neural pattern recognition", "Neural robustness"]
 SECTIONS = [
@@ -451,14 +451,16 @@ class Studio(tk.Tk):
     def learned_detection_view(self):
         name="Learned detection"
         self.subtitle.configure(text="Trainable full-frame multiclass detector | Synthetic signs, vehicles and barriers")
-        ttk.Button(self.content,text="Train and evaluate detector",command=lambda:self.task("Learned detection",lambda event:learned_detection.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
-        ttk.Button(self.content,text="Compare learned box refinement",command=lambda:self.task("Box refinement comparison",lambda event:learned_detection.refinement_benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
+        ttk.Button(controls,text="Train and evaluate detector",command=lambda:self.task("Learned detection",lambda event:learned_detection.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left")
+        ttk.Button(controls,text="Compare learned box refinement",command=lambda:self.task("Box refinement comparison",lambda event:learned_detection.refinement_benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left",padx=5)
         result=self.scans.get(name)
         if not result:self.note("NOT RUN. Uses training windows labeled from synthetic annotations; the detector receives full RGB frames only at inference.");return
         generate=learned_detection.comparison_scenes if result.get("refinement") else learned_detection.generate
         scene=generate(result["seed"],"test",30)[result["preview_index"]]
         if result.get("refinement"):
-            self.table(("Variant","mAP50","mAP75","FP","FN"),[(x["name"],fmt(x["map50"]),fmt(x["map75"]),x["fp"],x["fn"]) for x in result["comparison"]],[245,95,95,65,65])
+            comparison=self.table(("Variant","mAP50","mAP75","FP","FN"),[(x["name"],fmt(x["map50"]),fmt(x["map75"]),x["fp"],x["fn"]) for x in result["comparison"]],[245,95,95,65,65],True)
+            comparison.configure(height=2)
         panels=ttk.Frame(self.content,style="White.TFrame");panels.pack(fill="x",pady=5)
         colors=["#ff6666","#6bb5ff","#ffcf60"]
         for label,objects in (("Ground truth",scene.objects),("Learned detections",result["preview_predictions"])):

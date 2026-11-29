@@ -48,3 +48,14 @@ The independent retrospective aggregate audit and Python exact-source replay mat
 ## Modern independent computer-vision research
 
 The 2026 development increments add full-frame synthetic color-component localization (single-class AP50/AP75), matched environmental sweeps, privacy pixel utility and a learned convolutional crop classifier. A separate actual PyTorch CPU run trained from scratch and classified 89 of 90 held-out synthetic sign crops correctly (98.89%); the training and validation sets were separate (180 and 60 scenes). See [verified run](https://github.com/test3457890/Equity-Lens/actions/runs/46283081706) and [methodology](OPEN_VISION_RESEARCH.md). This is not a real traffic-sign benchmark, a learned detector, or evidence of driving safety. Local GTSRB/GTSDB-format inspection was tested with authored PPM fixtures only. Toy range fusion uses ideal aligned rays and simulated errors; it is not physical sensor validation. The original group research and separately reproduced historical COMPAS aggregate remain distinct.
+
+## Learned localization follow-up
+
+A new predeclared seed (20261129) generated disjoint 48/18/30 off-grid synthetic training/validation/test scenes. A shared classifier was paired with per-class Ridge box regression. NMS and operating confidence were chosen on validation; the held-out test compared both variants under the same scenes and AP candidate floor. Linux desktop CI [46285796266](https://github.com/test3457890/Equity-Lens/actions/runs/46285796266) reported:
+
+| Variant | mAP50 | mAP75 | TP | FP | FN |
+|---|---:|---:|---:|---:|---:|
+| Original fixed windows | 80.59% | 21.80% | 63 | 128 | 2 |
+| Learned box regression | 99.43% | 86.51% | 65 | 24 | 0 |
+
+This is synthetic localization, not an external benchmark or COCO mAP. Semantic segmentation is a separate synthetic supervised pixel experiment. The historical classroom work, independent COMPAS replay, synthetic experiments and future external data results are distinct categories. No authorized external traffic evaluation has been completed.

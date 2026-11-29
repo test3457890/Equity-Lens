@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from version import VERSION
 
 def main():
     root=Path(__file__).resolve().parent
@@ -28,11 +29,11 @@ def main():
     if system=="Linux":
         subprocess.run(["xvfb-run","-a",str(executable),"--gui-smoke"],check=True,timeout=180)
     output=root/"portable-output";output.mkdir(exist_ok=True)
-    base=output/f"EquityLensStudio-dev-{system.lower()}-{platform.machine().lower()}"
+    base=output/f"EquityLensStudio-{VERSION}-{system.lower()}-{platform.machine().lower()}"
     archive=Path(shutil.make_archive(str(base),"zip" if system=="Windows" else "gztar",root_dir=dist,base_dir=target.name))
     checksum=hashlib.file_digest(archive.open("rb"),"sha256").hexdigest()
     (output/"SHA256SUMS.txt").write_text(f"{checksum}  {archive.name}\n",encoding="utf-8")
-    (output/"build-info.json").write_text(json.dumps({"system":system,"machine":platform.machine(),"python":platform.python_version(),
+    (output/"build-info.json").write_text(json.dumps({"version":VERSION,"system":system,"machine":platform.machine(),"python":platform.python_version(),
         "commit":os.environ.get("GITHUB_SHA","local"),"archive":archive.name,"sha256":checksum,
         "runtime_self_check":"passed","gui_smoke":"passed under Xvfb" if system=="Linux" else "not run",
         "signing":"No trusted publisher signing or notarization claimed","optional_python_runtimes":"PyTorch and OpenCV excluded"},indent=2),encoding="utf-8")

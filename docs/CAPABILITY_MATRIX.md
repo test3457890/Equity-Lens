@@ -53,3 +53,11 @@ Main research run 46284669723: 55 passed, 3 skipped on each of Linux, macOS and 
 | Security | Base scan passed | Optional runtimes, threat model, distribution notices |
 
 Reviewed OCR proposals and mouse selection are development changes in this branch pending CI; no actual GUI or privacy certification claim.
+
+## Verified PR 10 and 11 increments
+
+- PR 10: 57 passed / 4 optional skips per OS, 10 actual optional Linux tests, desktop selection/export and 34 screenshot captures; three portable builds and base security passed.
+- PR 11: 58 passed / 3 optional skips per OS, seven optional Linux tests, desktop benchmark, three portable builds and base security passed. See BOX_REFINEMENT.md for matched held-out results.
+- Both are merged; branch-specific counts are not added together as a substitute for combined testing. v0.7.0-alpha release staging remains subject to final combined CI, license and distribution review.
+
+PR 13 merged: local dataset disclosure-risk comparison, numeric generalization bins, missing-row and small-group aggregates; synthetic known-answer and GUI tests passed. Formal differential privacy and row-level export remain outstanding.

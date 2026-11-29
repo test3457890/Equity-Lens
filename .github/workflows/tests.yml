@@ -39,17 +39,23 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Read application version
+        id: version
+        shell: bash
+        run: echo "version=$(python3 -c 'from version import VERSION; print(VERSION)')" >> "$GITHUB_OUTPUT"
       - name: Package tracked development source only
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          git archive --format=zip --prefix=Equity-Lens-Studio-0.6.0-alpha/ -o dist/Equity-Lens-Studio-0.6.0-alpha-source.zip HEAD -- '*.py' '*.md' requirements.txt setup-windows.cmd launch-windows.cmd .gitignore web screenshots
+          version="$(python3 -c 'from version import VERSION; print(VERSION)')"
+          name="Equity-Lens-Studio-${version}"
+          git archive --format=zip --prefix="$name/" -o "dist/$name-source.zip" HEAD -- '*.py' '*.md' requirements.txt optional-constraints.txt setup-windows.cmd launch-windows.cmd .gitignore .github web screenshots
           (cd dist && sha256sum *.zip > SHA256SUMS.txt)
-          unzip -t dist/Equity-Lens-Studio-0.6.0-alpha-source.zip
+          unzip -t "dist/$name-source.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: equity-lens-source-0.6.0-alpha
+          name: equity-lens-source-${{ steps.version.outputs.version }}
           path: dist/
           if-no-files-found: error
 
