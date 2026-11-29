@@ -15,6 +15,7 @@ import evidence_assistant
 import vehicle_lab
 import localization_lab
 import privacy_lab
+import media_privacy
 from PIL import Image, ImageDraw, ImageTk
 
 VERSION = "0.6.0-alpha"
@@ -424,6 +425,8 @@ class Studio(tk.Tk):
         buttons=ttk.Frame(self.content,style="White.TFrame");buttons.pack(fill="x")
         ttk.Button(buttons,text="Clean notebook copy",command=self.clean_notebook).pack(side="left",padx=(0,5))
         ttk.Button(buttons,text="Verified PNG copy",command=self.clean_image).pack(side="left")
+        ttk.Button(buttons,text="Inspect PCM WAV",command=lambda:self.inspect_file(name,media_privacy.inspect_wav,[("PCM WAV","*.wav")])).pack(side="left",padx=5)
+        ttk.Button(buttons,text="Mute reviewed WAV ranges",command=self.clean_audio).pack(side="left")
         self.note("Notebook cleaning removes outputs and metadata but retains source. Review code and markdown for private content. PNG export re-encodes oriented RGB pixels, optionally applying explicit opaque rectangles. No OCR, QR, face or object detection; unselected pixels may be sensitive.")
         r=self.scans.get(name)
         if r:self.table(("Output evidence","Result"),[(k,str(v)) for k,v in r.items() if k!="limitation"],[230,440]);self.note(r["limitation"])
@@ -444,6 +447,20 @@ class Studio(tk.Tk):
         if dest and Path(dest).resolve().is_relative_to(audit.ROOT.resolve()):
             messagebox.showerror("Choose private destination","Save transformed user inputs outside the repository.");return None
         return dest
+
+    def clean_audio(self):
+        if self.busy:return
+        src=filedialog.askopenfilename(filetypes=[("PCM WAV","*.wav")])
+        if not src:return
+        try:info=media_privacy.inspect_wav(src)
+        except Exception:messagebox.showerror("Invalid audio","Only bounded uncompressed PCM WAV is supported.");return
+        raw=simpledialog.askstring("Reviewed mute ranges",f'Duration: {info["duration_seconds"]:.3f} seconds. Enter reviewed start,end ranges in seconds, separated by semicolons. Example: 0.5,1.2. Review source audio separately first.',parent=self)
+        if not raw:return
+        try:ranges=[tuple(float(v.strip()) for v in p.split(",")) for p in raw.split(";")]
+        except ValueError:messagebox.showerror("Invalid ranges","Enter numeric start,end pairs.");return
+        if not messagebox.askokcancel("Confirm audio copy","Mute only the specified intervals, preserving all other audio. No speech detection or guarantee of privacy. Review the output before sharing."):return
+        dest=self.artifact_destination(".wav")
+        if dest:self.task("Verified PCM WAV export",lambda:media_privacy.mute_wav(src,dest,ranges),lambda r:self.set_inspection("Artifact privacy",r))
 
     def clean_notebook(self):
         if self.busy:return
