@@ -16,6 +16,8 @@ import vehicle_lab
 import localization_lab
 import advanced_vision
 import local_ocr
+import traffic_datasets
+import sensor_research
 import privacy_lab
 import media_privacy
 from PIL import Image, ImageDraw, ImageTk
@@ -27,14 +29,14 @@ SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
-    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research"]),
+    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research", "Traffic dataset inspection", "Synthetic sensor research"]),
     ("PRIVACY LAB", ["Privacy laboratory", "Dataset minimization", "Artifact privacy"]),
     ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
     "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export", "Vehicle perception lab", "Privacy laboratory"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research", "Traffic dataset inspection", "Synthetic sensor research"},
 }
 
 def fmt(value, unit="%"):
@@ -202,6 +204,8 @@ class Studio(tk.Tk):
         if name=="Vehicle perception lab":self.vehicle_view();return
         if name=="Synthetic localization":self.localization_view();return
         if name=="CNN research":self.cnn_view();return
+        if name=="Traffic dataset inspection":self.traffic_dataset_view();return
+        if name=="Synthetic sensor research":self.sensor_view();return
         if name in ("Privacy laboratory","Dataset minimization","Artifact privacy"):self.privacy_view(name);return
         if name=="Project history":self.project_view();return
         if name=="Evidence assistant":self.assistant_view();return
@@ -356,6 +360,60 @@ class Studio(tk.Tk):
         mc.bind("<<ComboboxSelected>>",refresh);cc.bind("<<ComboboxSelected>>",choose);table.bind("<<TreeviewSelect>>",select)
         refresh()
         self.note("Ground-truth boxes are supplied to classifiers. No localization, live video, physical vehicle control or safety certification.")
+
+    def sensor_view(self):
+        name="Synthetic sensor research"
+        self.subtitle.configure(text="Offline toy range simulation | Depth / LiDAR / radar analogues | No vehicle control")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
+        ttk.Button(controls,text="Run repeatable sensor benchmark",command=lambda:self.task("Synthetic sensor fusion",sensor_research.benchmark,lambda r:self.set_inspection(name,r))).pack(side="left")
+        level=tk.StringVar(value="1")
+        frame=tk.StringVar(value="0")
+        ttk.Label(controls,text="Severity").pack(side="left",padx=5)
+        severity=ttk.Combobox(controls,textvariable=level,values=("1","2","3"),state="readonly",width=4);severity.pack(side="left")
+        ttk.Label(controls,text="Frame").pack(side="left",padx=5)
+        frames=ttk.Combobox(controls,textvariable=frame,values=tuple(map(str,range(60))),state="readonly",width=5);frames.pack(side="left")
+        canvas=tk.Canvas(self.content,width=540,height=230,bg="#18232d",highlightthickness=0);canvas.pack(anchor="w",pady=5)
+        def draw(event=None):
+            canvas.delete("all")
+            palette={"truth":"white","depth":"#55bfff","lidar":"#5dd69a","radar":"#e6b96e","fusion":"#ee79cc"}
+            canvas.create_line(24,115,510,115,fill="#526272")
+            for name_,points in sensor_research.preview(int(frame.get()),severity=int(level.get())).items():
+                for x,y in points:
+                    a,b=24+x*8,115-y*12
+                    canvas.create_oval(a-2,b-2,a+2,b+2,fill=palette[name_],outline="")
+            for i,(key,color) in enumerate(palette.items()):
+                canvas.create_text(50+i*100,15,text=key,fill=color)
+        severity.bind("<<ComboboxSelected>>",draw);frames.bind("<<ComboboxSelected>>",draw);draw()
+        result=self.scans.get(name)
+        if not result:self.note("NOT RUN. The preview is deterministic generated range data, not a recording from physical hardware.");return
+        self.table(("Sensor","Severity","Coverage","RMSE m","MAE m","Rays"),[(x["sensor"],x["severity"],fmt(x["coverage"]),str(round(x["rmse_m"],3)) if x["rmse_m"] is not None else "N/A",str(round(x["mae_m"],3)) if x["mae_m"] is not None else "N/A",x["target_rays"]) for x in result["rows"]],[95,75,90,90,90,95])
+        self.note(result["limitation"])
+
+    def traffic_dataset_view(self):
+        name="Traffic dataset inspection"
+        self.subtitle.configure(text="Authorized local GTSRB / GTSDB annotation and integrity inspection")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
+        def gtsrb():
+            if self.busy:return
+            folder=filedialog.askdirectory(title="Choose normalized GTSRB split directory")
+            if not folder or not messagebox.askokcancel("Authorized dataset","Confirm local research rights and that this directory is suitable for private offline inspection. No data is uploaded."):return
+            self.task("GTSRB split validation",lambda:traffic_datasets.inspect_gtsrb(folder),lambda r:self.set_inspection(name,r))
+        def gtsdb():
+            if self.busy:return
+            source=filedialog.askopenfilename(title="Choose local GTSDB annotation file",filetypes=[("Annotation file",("*.txt","*.csv"))])
+            if not source or not messagebox.askokcancel("Authorized dataset","Confirm research rights and privacy review of local road imagery. Only annotation-referenced images are decoded."):return
+            self.task("GTSDB annotation validation",lambda:traffic_datasets.inspect_gtsdb(source),lambda r:self.set_inspection(name,r))
+        ttk.Button(controls,text="Inspect normalized GTSRB splits",command=gtsrb).pack(side="left")
+        ttk.Button(controls,text="Inspect GTSDB annotations",command=gtsdb).pack(side="left",padx=5)
+        self.note("No dataset downloads or redistribution. GTSRB root requires separate train, validation and test folders; train/validation track IDs must not cross.")
+        result=self.scans.get(name)
+        if not result:self.note("NOT RUN. Only authorized datasets; no external training or benchmark claims.");return
+        if "splits" in result:
+            self.note("Leakage: "+result["leakage_check"])
+            self.table(("Split","Images","Duplicates","Cross-split pixels","dHash candidates","Track overlap"),[(x["split"],x["images"],x["duplicate_pixels"],x["cross_split_duplicate_pixels"],x["cross_split_equal_dhash_candidates"],x["cross_split_track_rows"]) for x in result["splits"]],[100,85,90,120,120,100])
+        else:
+            self.table(("Metric","Result"),[(k,str(result[k])) for k in ("annotated_images","annotations","duplicate_annotations","manifest_sha256")],[220,400],True)
+        self.note(result["limitation"])
 
     def cnn_view(self):
         name="CNN research"
