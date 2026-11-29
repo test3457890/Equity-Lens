@@ -18,10 +18,16 @@ def test_synthetic_reproducibility_and_no_person_data():
     assert a['models'][2]['eo_gap']<a['models'][0]['eo_gap']
 
 def test_historical_aggregate(tmp_path):
-    n=120; p=tmp_path/'test.csv';pd.DataFrame({'race':['A']*60+['B']*60,'sex':['X']*120,'age_cat':['X']*120,'two_year_recid':[0,1]*60,'decile_score':[3,6,6,3]*30,'days_b_screening_arrest':[0]*120,'is_recid':[0,1]*60,'c_charge_degree':['F']*120,'score_text':['Low']*120,'name':['PRIVATE PERSON']*120}).to_csv(p,index=False)
+    n=120; p=tmp_path/'test.csv';pd.DataFrame({'race':['Caucasian']*60+['African-American']*60,'sex':['Female']*120,'age_cat':['25 - 45']*120,'two_year_recid':[0,1]*60,'decile_score':[3,6,6,3]*30,'days_b_screening_arrest':[0]*120,'is_recid':[0,1]*60,'c_charge_degree':['F']*120,'score_text':['Low']*120,'name':['PRIVATE PERSON']*120}).to_csv(p,index=False)
     r=audit.audit_historical(p);assert r['n']==n and len(r['models'][0]['groups'])==2;assert 'PRIVATE PERSON' not in str(r)
     assert r['models'][0]['overall']['accuracy']==.5
 
 def test_wilson():
     assert audit.wilson(0,0) is None
     lo,hi=audit.wilson(50,100); assert lo<.5<hi
+
+
+def test_unexpected_category_rejected(tmp_path):
+    import pytest
+    p=tmp_path/'private.csv';pd.DataFrame({'race':['PRIVATE NAME'],'sex':['Male'],'age_cat':['25 - 45'],'two_year_recid':[0],'decile_score':[1],'days_b_screening_arrest':[0],'is_recid':[0],'c_charge_degree':['F'],'score_text':['Low']}).to_csv(p,index=False)
+    with pytest.raises(ValueError,match='Unexpected group category'):audit.audit_historical(p)

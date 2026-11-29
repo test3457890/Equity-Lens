@@ -8,19 +8,22 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 import audit
 import learning
+import inspection
+import perception
 
-VERSION = "0.3.0-alpha"
+VERSION = "0.4.0-alpha"
 BG, INK, NAVY = "#dbe0e5", "#202b37", "#344a60"
 LABS = ["Python foundations", "Linear regression", "Logistic regression", "Text sentiment", "Neural pattern recognition", "Neural robustness"]
 SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
+    ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
     ("RESEARCH RECORDS", ["2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
-    "Essential": {"Overview", "Group audit", "Evidence export"},
+    "Essential": {"Overview", "Group audit", "Dataset inspector", "Evidence export"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"},
 }
 
 def fmt(value, unit="%"):
@@ -34,6 +37,9 @@ class Studio(tk.Tk):
         self.minsize(960,650)
         self.configure(bg=BG)
         self.data = self.labs = self.stable = None
+        self.scans = {}
+        self.model_records = []
+        self.road = None
         self.tasks = queue.Queue()
         self.busy = False
         self.view = "Overview"
@@ -70,10 +76,10 @@ class Studio(tk.Tk):
         for label,cmd in [("Run benchmark",self.run_benchmark),("Open CSV audit",self.open_csv),("Run learning labs",self.run_labs),("Stability tests",self.run_stability),("Export JSON",self.export)]:
             b=ttk.Button(toolbar,text=label,command=cmd);b.pack(side="left",padx=(0,5));self.buttons.append(b)
         body=ttk.Panedwindow(self,orient="horizontal");body.pack(fill="both",expand=True,padx=7,pady=(0,5))
-        left=ttk.Frame(body,width=225);body.add(left,weight=0)
+        left=ttk.Frame(body,width=270);body.add(left,weight=0)
         right=ttk.Panedwindow(body,orient="vertical");body.add(right,weight=1)
         ttk.Label(left,text=" RESEARCH WORKSPACE",font=("Segoe UI",10,"bold")).pack(fill="x",pady=5)
-        self.nav=ttk.Treeview(left,show="tree",selectmode="browse");self.nav.pack(fill="both",expand=True)
+        self.nav=ttk.Treeview(left,show="tree",selectmode="browse");scroll=ttk.Scrollbar(left,orient="vertical",command=self.nav.yview);self.nav.configure(yscrollcommand=scroll.set);scroll.pack(side="right",fill="y");self.nav.pack(fill="both",expand=True)
         self.nav.bind("<<TreeviewSelect>>",self.navigate)
         pane=ttk.Frame(right,style="White.TFrame",padding=12);right.add(pane,weight=5)
         self.heading=ttk.Label(pane,text="",style="Header.TLabel");self.heading.pack(anchor="w")
@@ -176,6 +182,8 @@ class Studio(tk.Tk):
         self.heading.configure(text=name)
         self.subtitle.configure(text="Local research evidence. No decisions about individual people.")
         d=self.data
+        if name in ("Dataset inspector","Model library","Notebook inspector","Road-symbol laboratory"):
+            self.inspection_view(name);return
         if name=="2020 project archive":
             self.note("Inspirit AI Scholars | July 2020 | Criminal Justice group project. Original notebooks and presentations remain private; the educational modules are independent reconstructions.")
             self.table(("Historical reported metric","Value"),[("Dataset","7,214 records"),("Logistic regression accuracy","65–70%"),("Random forest accuracy","70.2%"),("White defendants FPR","15.3%"),("Black defendants FPR","33.3%"),("White defendants FNR","66.1%"),("Black defendants FNR","35.0%")],[300,180])
@@ -250,14 +258,52 @@ class Studio(tk.Tk):
             cb.bind("<<ComboboxSelected>>",update);update()
             self.note("Exploratory held-out synthetic sensitivity only. Do not select production thresholds from this table.")
 
+    def inspection_view(self,name):
+        self.subtitle.configure(text="Offline inspection | Metadata and aggregate evidence only")
+        if name=="Road-symbol laboratory":
+            self.note("Independent synthetic shape classification exercise inspired by the 2020 Conscientious Cars topics. No actual road imagery, vehicle control, or safety validation.")
+            ttk.Button(self.content,text="Run road-symbol benchmark",command=lambda:self.task("Synthetic road-symbol benchmark",perception.benchmark,self.set_road)).pack(anchor="w")
+            if not self.road:self.note("NOT RUN.");return
+            r=self.road
+            self.table(("Condition","Holdout images","Accuracy"),[(a["condition"],a["n"],fmt(a["accuracy"])) for a in r["conditions"]],[300,150,125],True)
+            self.note("Rows are the same held-out synthetic symbols under distinct transformations; performance is not real-world driving accuracy.")
+            self.table(("Actual class","Predicted circle","Predicted triangle","Predicted square"),[(label,*row) for label,row in zip(r["labels"],r["conditions"][0]["confusion"])],[180,150,150,150],True)
+            return
+        if name=="Dataset inspector":
+            self.note("Bounded CSV inspection: missingness, possible sensitive headers and pattern hits. No raw values or column names retained. A zero count does not prove privacy.")
+            ttk.Button(self.content,text="Inspect CSV",command=lambda:self.inspect_file(name,inspection.scan_csv,[("CSV","*.csv")])).pack(anchor="w")
+        elif name=="Model library":
+            self.note("Record file hashes and basic metadata of local .safetensors and .onnx files. Never deserializes or executes a model. No license, authenticity or security guarantee.")
+            ttk.Button(self.content,text="Inspect model file",command=lambda:self.inspect_file(name,inspection.model_file,[("Model files",("*.safetensors","*.onnx"))])).pack(anchor="w")
+            if self.model_records:
+                self.table(("Format","Bytes","SHA-256","Inspection"),[(m["format"],m["bytes"],m["sha256"],m["inspection"]) for m in self.model_records],[110,100,420,220]);return
+        else:
+            self.note("Read notebook structure and count code, outputs and metadata without running code or retaining text. Original course materials are never bundled.")
+            ttk.Button(self.content,text="Inspect notebook",command=lambda:self.inspect_file(name,inspection.notebook_file,[("Jupyter notebook","*.ipynb")])).pack(anchor="w")
+        result=self.scans.get(name)
+        if result is None:self.note("NOT RUN.");return
+        self.table(("Inspection field","Result"),[(k,str(v)) for k,v in result.items() if not isinstance(v,list)],[285,420],True)
+        if "columns" in result:
+            self.table(("Column index","Missing","Sensitive header","Pattern hits"),[(c["index"],c["missing"],c["sensitive_header"],c["pattern_hits"]) for c in result["columns"]],[140,125,170,150])
+    def inspect_file(self,name,fn,types):
+        if self.busy:return
+        p=filedialog.askopenfilename(title=name,filetypes=types)
+        if p:self.task(name,lambda:fn(p),lambda r:self.set_inspection(name,r))
+    def set_inspection(self,name,result):
+        self.scans[name]=result
+        if name=="Model library" and not any(m["sha256"]==result["sha256"] for m in self.model_records):self.model_records.append(result)
+        self.open_view(name)
+    def set_road(self,result):
+        self.road=result;self.open_view("Road-symbol laboratory")
+
     def export(self):
         if self.busy:return
         if not self.data:messagebox.showinfo("No evidence","Run an audit first.");return
         path=filedialog.asksaveasfilename(defaultextension=".json",filetypes=[("JSON","*.json")],initialfile="equity-lens-evidence.json")
         if path:
             try:
-                Path(path).write_text(json.dumps({"version":VERSION,"audit":self.data,"learning":self.labs,"stability":self.stable},indent=2,allow_nan=False),encoding="utf-8")
-                self.log("PASS   Aggregate JSON saved")
-            except OSError:messagebox.showerror("Export failed","Unable to write the selected file.")
+                digest=inspection.write_evidence(path,{"version":VERSION,"audit":self.data,"learning":self.labs,"stability":self.stable,"inspections":self.scans,"model_records":self.model_records,"road_symbols":self.road})
+                self.log("PASS   Aggregate JSON reopened and verified | SHA-256 "+digest[:12])
+            except (OSError,ValueError):messagebox.showerror("Export failed","Unable to write the selected file.")
 
 if __name__=="__main__":Studio().mainloop()

@@ -67,7 +67,15 @@ def experiment(seed=SEED):
 def audit_historical(path):
     required=['race','sex','age_cat','two_year_recid','decile_score','days_b_screening_arrest','is_recid','c_charge_degree','score_text']
     # Read only allowlisted columns, never names, dates of birth, or case IDs.
+    path=Path(path)
+    if not path.is_file() or path.stat().st_size>64*1024*1024: raise ValueError('CSV missing or exceeds 64 MiB')
     d=pd.read_csv(path,usecols=required); raw_n=len(d)
+    if raw_n>250000: raise ValueError('CSV exceeds row limit')
+    allowed={'race':{'African-American','Asian','Caucasian','Hispanic','Native American','Other'},'sex':{'Female','Male'},'age_cat':{'Less than 25','25 - 45','Greater than 45'}}
+    for key,values in allowed.items():
+        if not d[key].dropna().isin(values).all(): raise ValueError('Unexpected group category')
+    for key in ['two_year_recid','decile_score','days_b_screening_arrest','is_recid']:
+        d[key]=pd.to_numeric(d[key],errors='coerce')
     d=d[d.days_b_screening_arrest.between(-30,30)&(d.is_recid!=-1)&(d.c_charge_degree!='O')&(d.score_text.notna())&(d.score_text!='N/A')].copy()
     d=d[d.two_year_recid.isin([0,1])&d.decile_score.between(1,10)&d.race.notna()&d.sex.notna()&d.age_cat.notna()]; y=d.two_year_recid.to_numpy(); p=d.decile_score.to_numpy()>=5
     if not len(d): raise ValueError('No usable records after filtering')
@@ -75,7 +83,7 @@ def audit_historical(path):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--historical-csv',type=Path);ap.add_argument('--seed',type=int,default=SEED);ap.add_argument('--output',type=Path,default=ROOT/'web'/'index.html');a=ap.parse_args()
-    if a.historical_csv and a.output.resolve()==(ROOT/'web'/'index.html').resolve():
+    if a.historical_csv and a.output.resolve().is_relative_to(ROOT.resolve()):
         ap.error('Historical audit requires an explicit private output path outside the repository.')
     result=experiment(a.seed) if not a.historical_csv else audit_historical(a.historical_csv)
     template=(ROOT/'web'/'dashboard.html').read_text(encoding='utf-8');a.output.write_text(template.replace('__AUDIT_DATA__',json.dumps(result,allow_nan=False).replace('<','\\u003c')),encoding='utf-8'); print('Wrote',a.output)
