@@ -50,6 +50,8 @@ class Studio(tk.Tk):
         self.road = None
         self.project_store = projects.ProjectStore(Path.home()/".equity-lens"/"projects.sqlite3")
         self.assistant_text = None
+        self.local_models = []
+        self.local_model_choice = tk.StringVar(value="")
         self.tasks = queue.Queue()
         self.busy = False
         self.view = "Overview"
@@ -536,7 +538,13 @@ class Studio(tk.Tk):
     def assistant_view(self):
         self.note("Offline evidence explainer uses deterministic calculations, not a language model. Optional Ollama interpretation is limited to the numeric synthetic benchmark and requires an installed local model.")
         ttk.Button(self.content,text="Explain current evidence",command=self.explain_evidence).pack(anchor="w",pady=4)
-        ttk.Button(self.content,text="Optional local Ollama explanation",command=self.ask_ollama).pack(anchor="w",pady=4)
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
+        ttk.Button(controls,text="Discover installed models",command=self.discover_local_models).pack(side="left",padx=4)
+        ttk.Combobox(controls,textvariable=self.local_model_choice,values=[m["name"] for m in self.local_models],state="readonly",width=26).pack(side="left",padx=4)
+        ttk.Button(controls,text="Optional local Ollama explanation",command=self.ask_ollama).pack(side="left",padx=4)
+        if self.local_models:
+            self.table(("Local tag","Service-reported digest","License"),[(m["name"],m["reported_digest"] or "Unavailable",m["license"]) for m in self.local_models],[160,350,100],True)
+            self.note("Digest reported by the service, not independently verified. Review model license and local service configuration before use.")
         box=tk.Text(self.content,wrap="word",bg="#f5f7f9",fg=INK,height=16,font=("Segoe UI",10))
         box.pack(fill="both",expand=True,pady=8)
         box.insert("1.0",self.assistant_text or "No explanation yet. Run a benchmark first.")
@@ -547,10 +555,20 @@ class Studio(tk.Tk):
         self.assistant_text=evidence_assistant.explain(self.data)
         self.open_view("Evidence assistant")
 
+    def discover_local_models(self):
+        if self.busy:return
+        if not messagebox.askokcancel("Local discovery","Query only the loopback Ollama model list? No datasets or prompts are sent."):return
+        def done(records):
+            self.local_models=records
+            self.local_model_choice.set("")
+            self.open_view("Evidence assistant")
+            if not records:messagebox.showinfo("Local models","No eligible installed local tags returned.")
+        self.task("Discover local model tags",evidence_assistant.installed_models,done)
+
     def ask_ollama(self):
         if self.busy or not self.data:return
         if self.data["mode"]!="synthetic":messagebox.showinfo("Unavailable","Model interpretation is limited to synthetic aggregate metrics.");return
-        model=simpledialog.askstring("Local model","Installed local Ollama model tag (example: llama3.2:3b). No model is downloaded.",parent=self)
+        model=self.local_model_choice.get() or simpledialog.askstring("Local model","Installed local Ollama model tag (example: llama3.2:3b). No model is downloaded.",parent=self)
         if not model:return
         if not messagebox.askokcancel("Local service","Send only synthetic numeric benchmark metrics to the local Ollama service at 127.0.0.1:11434? Confirm the model and service are offline and locally configured."):return
         data=self.data
