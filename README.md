@@ -2,11 +2,11 @@
 
 Independent, offline-first AI research, algorithm validation, fairness auditing and educational machine learning. Inspired by a July 2020 Inspirit AI Scholars group project on criminal justice. Not affiliated with or endorsed by Inspirit AI, Ballin Electric or any other institution.
 
-Development preview v0.6.0-alpha. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
+Development preview v0.6.0-alpha with v0.7 research increments. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
 
 ## Application screenshots
 
-Actual v0.4 desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. Current v0.6 captures are available in CI artifacts. These are not mockups or physical Windows/macOS validation.
+Actual v0.4 desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. Current captures, including CNN and synthetic sensor research, are available in the [latest validated integration run](https://github.com/test3457890/Equity-Lens/actions/runs/46283405618). These are not mockups or physical Windows/macOS validation.
 
 ![Professional workspace](screenshots/01-professional-overview.png)
 
@@ -38,14 +38,14 @@ The original synthetic browser demonstration is available at [web/index.html](we
 | Historical audit | Retrospective analysis of existing COMPAS scores, using allowlisted fields; independent aggregate calculation and exact-source Python replay verified |
 | Learning | Six independently written Python, regression, classification, sentiment, neural-pattern and robustness labs |
 | Road-symbol lab | Abstract synthetic shapes under light, noise and occlusion transformations |
-| Vehicle Perception Lab | Reproducible synthetic road scenes, annotated sign crops, logistic and neural classifier comparisons across ten conditions, confidence and abstention. No object detection or real road data. |
-| Privacy Laboratory | CSV schema and duplicate inspection, count-only numeric minimization, notebook output/metadata removal, manual opaque PNG redaction and verified new copies, synthetic leakage/utility exercises. No privacy guarantee. |
+| Vehicle Perception Lab | Reproducible synthetic road scenes, annotated sign crops, logistic and neural classifier comparisons across ten conditions, confidence and abstention. Additional full-frame synthetic color-component localization, trainable CNNs and calibration, and toy synthetic range-sensor fusion. No learned full-frame detector or verified external road benchmark. |
+| Privacy Laboratory | CSV schema and duplicate inspection, count-only numeric minimization, notebook output/metadata removal, manual opaque PNG redaction and verified new copies, synthetic leakage/utility exercises. Optional local OCR counts, QR geometry and reviewed PCM WAV muting; no privacy guarantee. |
 | Privacy | Bounded CSV missingness and heuristic sensitive-header/value-pattern counts; no raw values or headers retained in results |
 | Model library | Local ONNX file hashes and basic safetensors extent checks; no model loading or inference |
 | Notebook inspector | Structural counts only; never executes imported code |
 | Evidence | Session aggregate JSON written atomically, reopened and hash-verified |
-| Project history | Explicit local SQLite snapshots, integrity-checked restore/delete |
-| Evidence assistant | Deterministic aggregate explanation and optional mock-tested local Ollama adapter for synthetic metrics |
+| Project history | Explicit local SQLite snapshots, integrity-checked restore/delete and bounded private backup/import |
+| Evidence assistant | Deterministic aggregate explanation and optional local model discovery and mock-tested Ollama adapter for synthetic metrics |
 
 ## Synthetic research result
 
@@ -55,7 +55,7 @@ In the reproducible seed-42 demonstration, the largest measured group error-rate
 
 [Development increment: synthetic localization, severity sweeps and privacy utility](docs/LOCALIZATION_DEVELOPMENT.md). See pull request checks for verification status; this is not a new release.
 
-[Laboratory status and validation](docs/LABORATORY_STATUS.md)
+[Laboratory status and validation (v0.6 baseline)](docs/LABORATORY_STATUS.md) · [Infrastructure](docs/RESEARCH_INFRASTRUCTURE.md) · [Open vision research](docs/OPEN_VISION_RESEARCH.md) · [Dataset and sensor research](docs/DATASET_SENSOR_RESEARCH.md) · [Desktop and distribution development](docs/DESKTOP_RELIABILITY.md)
 
 
 [Historical validation](docs/HISTORICAL_VALIDATION.md) · [Platform validation and distribution](docs/PLATFORM_VALIDATION.md) · [Vehicle Perception Laboratory](docs/VEHICLE_PERCEPTION_LAB_PLAN.md) · [Privacy Laboratory](docs/PRIVACY_LAB_PLAN.md)
@@ -75,6 +75,6 @@ python -m pip install pytest
 python -m pytest -q
 ```
 
-GitHub Actions runs unit tests on Ubuntu, Windows and macOS and exercises the Linux desktop under Xvfb, including real screenshots. See the [current workflow results](https://github.com/test3457890/Equity-Lens/actions). Physical Windows/macOS GUI runtime testing, dependency audit, accessibility and signed installers remain outstanding.
+GitHub Actions runs unit tests on Ubuntu, Windows and macOS and exercises the Linux desktop under Xvfb, including real screenshots. See the [current workflow results](https://github.com/test3457890/Equity-Lens/actions). Physical Windows/macOS GUI runtime testing, comprehensive accessibility and signed installers remain outstanding. Portable-package and dependency-audit CI gates are separate from unit tests; consult the current run before using an artifact.
 
 Original private notebooks, group presentations, student names, correspondence and datasets are not distributed. The 2020 classroom results remain archival; the separate existing-score historical audit has been reproduced against the pinned source. License selection and third-party review are pending; do not infer redistribution rights from public visibility.
