@@ -35,3 +35,7 @@ Review original-code license (owner decision), dependencies and notices, optiona
 ## Test and maintenance
 
 Run python -m pytest -q. Linux desktop: xvfb-run -a -s "-screen 0 1440x900x24" python tests/desktop_check.py. Portable packaging: install reviewed PyInstaller on the target host, run python build_portable.py and inspect build-info.json, dependency manifest and SHA256SUMS.txt. Check artifact commit and checksum before use. Keep backups private; local SQLite is unencrypted. Use synthetic fixtures for screenshots and reproductions. Report security issues privately. The original detector remains available alongside the refinement experiment. No physical device, licensed model or simulator result may be claimed without actual evidence.
+
+## Optional dependency audit finding
+
+Initial optional audit [46286257292](https://github.com/test3457890/Equity-Lens/actions/runs/46286257292) failed with 17 vulnerability entries (duplicates included) in pip 25.0.1 and setuptools 78.1.0. The report also skipped the exact torch 2.12.1+cpu wheel because the version was not present on PyPI. Upgrade the audited environments to pip 26.2 and setuptools 84.1.0, the highest listed fixed versions, and rerun the full installed-environment scan without suppression. A separate audit of the published torch version supplements but does not eliminate the exact-wheel/native-code coverage gap. No clean optional audit claim until logs and JSON are inspected. Both findings and original failing evidence remain recorded.
