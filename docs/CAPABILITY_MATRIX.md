@@ -21,3 +21,17 @@ v0.4 test evidence: [run 46277338230](https://github.com/test3457890/Equity-Lens
 | Privacy schema/minimization | Bounded fixture tests | Count-only; not anonymous |
 | Notebook copy / opaque PNG export | New-file, known-answer and byte/pixel checks | Source text/unselected pixels may remain private |
 | Cross-lab utility | Synthetic marker outside sign crop | Not representative of arbitrary redaction |
+
+## v0.7 development increments
+
+| Capability | Evidence | Boundary |
+|---|---|---|
+| Full-frame synthetic localization | PR #4 | Color heuristic, single sign class |
+| Robustness severity and CPU timing | PR #4 | Pixel blend, CPU only |
+| Backup and PCM WAV mute | PR #5 | Trusted private backups, manual intervals |
+| Trained CNN, calibration, optional PyTorch | PR #6 and actual Linux runtime CI | Annotated synthetic crops |
+| Tesseract OCR / OpenCV QR | PR #6 actual Linux runtime tests | Count-only OCR, QR geometry only |
+| GTSRB/GTSDB-format inspection | PR #7 fixture tests | No actual external benchmark execution |
+| Synthetic sensor research | PR #7 fixture and desktop tests | Ideal range analogues, no CARLA |
+| Themes, rotating logs, cancellation | Desktop reliability development | Pending latest CI; three read-only benchmark types |
+| Portable packaging and SBOM/audit | Desktop reliability workflow | Pending build results, no signing or full security certification |
