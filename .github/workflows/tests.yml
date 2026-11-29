@@ -50,7 +50,7 @@ jobs:
           mkdir -p dist
           version="$(python3 -c 'from version import VERSION; print(VERSION)')"
           name="Equity-Lens-Studio-${version}"
-          git archive --format=zip --prefix="$name/" -o "dist/$name-source.zip" HEAD -- '*.py' '*.md' requirements.txt setup-windows.cmd launch-windows.cmd .gitignore .github web screenshots
+          git archive --format=zip --prefix="$name/" -o "dist/$name-source.zip" HEAD -- '*.py' '*.md' requirements.txt optional-constraints.txt setup-windows.cmd launch-windows.cmd .gitignore .github web screenshots
           (cd dist && sha256sum *.zip > SHA256SUMS.txt)
           unzip -t "dist/$name-source.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

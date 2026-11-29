@@ -34,3 +34,5 @@ Initial GitHub import: six educational topics, shared modes and screenshot tests
 Native research desktop and initial synthetic browser fairness demonstration.
 
 The v0.7 development version, package metadata, compact comparison view and separate optional dependency audit are staged; verify their own CI before publication.
+
+PR 13 adds a local aggregate comparison of joint equivalence-class risk under exact numeric values versus user-selected generalization bins; no row export or differential privacy claim. Optional audit follow-up retains failed evidence and tests a patched PyTorch candidate with dependency constraints.

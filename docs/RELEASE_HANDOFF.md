@@ -13,7 +13,7 @@ This is release staging, not an official release. Main was validated in incremen
 | Sensor research | Partial | Toy aligned range analogues; CARLA integration and Open3D point clouds not implemented |
 | Privacy review and PNG | Implemented and verified on fixtures | Manual selection and local OCR proposals; broader detector categories, batch and blur/pixelation outstanding |
 | Audio/video | Partial | PCM WAV inspection and manual mute; other codecs, subtitles, speech, video not implemented |
-| Dataset privacy | Partial | Schema and count-only minimization; group generalization and formal DP not implemented |
+| Dataset privacy | Partial | Schema, count-only minimization, joint numeric binning and small-group comparison (merged PR 13); formal DP and row-level export not implemented |
 | Local assistant | Partial | Deterministic explanation and loopback adapter; real Ollama model inference unverified |
 | Model library | Partial | Hash and extent checks; verified licensed weights, ONNX inference, GPU missing |
 | Performance | Partial | CPU latency; memory, GPU, driver and hardware comparative runs outstanding |
@@ -39,3 +39,5 @@ Run python -m pytest -q. Linux desktop: xvfb-run -a -s "-screen 0 1440x900x24" p
 ## Optional dependency audit finding
 
 Initial optional audit [46286257292](https://github.com/test3457890/Equity-Lens/actions/runs/46286257292) failed with 17 vulnerability entries (duplicates included) in pip 25.0.1 and setuptools 78.1.0. The report also skipped the exact torch 2.12.1+cpu wheel because the version was not present on PyPI. Upgrade the audited environments to pip 26.2 and setuptools 84.1.0, the highest listed fixed versions, and rerun the full installed-environment scan without suppression. A separate audit of the published torch version supplements but does not eliminate the exact-wheel/native-code coverage gap. No clean optional audit claim until logs and JSON are inspected. Both findings and original failing evidence remain recorded.
+
+Retest [46286485799](https://github.com/test3457890/Equity-Lens/actions/runs/46286485799) showed pip remediation succeeded, but torch 2.12.1+cpu required setuptools<82 and downgraded it to 78.1.0 (five vulnerability entries); a published-version audit identified PYSEC-2025-194 (CVE-2025-3000) in torch 2.12.1 with 2.13.0 listed as fixed. Pin the candidate 2.13.0 CPU runtime with constraints requiring setuptools 84.1.0 and pip 26.2; run pip check, runtime tests and both audit paths. If the constraints cannot resolve, the optional release remains blocked. Exact CPU-wheel advisory matching and native binary audit remain separate limitations.
