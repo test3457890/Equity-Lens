@@ -596,10 +596,14 @@ class Studio(tk.Tk):
             buttons=ttk.Frame(self.content,style="White.TFrame");buttons.pack(fill="x")
             ttk.Button(buttons,text="Inspect CSV schema",command=lambda:self.inspect_file(name,privacy_lab.schema,[("CSV","*.csv")])).pack(side="left",padx=(0,5))
             ttk.Button(buttons,text="Aggregate selected numeric columns",command=self.minimize_csv).pack(side="left")
+            ttk.Button(buttons,text="Compare disclosure risk",command=self.disclosure_csv).pack(side="left",padx=5)
             self.note("Select one-based column indices explicitly. Only numeric non-sensitive columns with at least 25 nonmissing values qualify. Outputs contain counts only, not row values, means or names.")
             r=self.scans.get(name)
             if not r:self.note("NOT RUN.");return
-            if "columns" in r:
+            if "comparison" in r:
+                self.note(f'Complete rows: {r["complete_rows"]:,} | Missing rows excluded: {r["excluded_missing_rows"]:,} | Minimum group: {r["minimum_group_size"]}')
+                self.table(("Profile","Groups","Singletons","Small groups","Rows at risk","Fraction"),[(x["name"],x["groups"],x["singleton_rows"],x["small_groups"],x["rows_in_small_groups"],fmt(x["small_row_fraction"])) for x in r["comparison"]],[185,80,90,95,100,90],True)
+            elif "columns" in r:
                 self.note(f'Rows: {r["rows"]:,} | Duplicate rows beyond first: {r["duplicate_rows"]:,} | Columns: {r["column_count"]}')
                 self.table(("Column","Missing","Numeric","Text","Mixed","Sensitive header","Pattern hits"),[(c["index"],c["missing"],c["numeric"],c["text"],c["mixed_type"],c["sensitive_header"],c["pattern_hits"]) for c in r["columns"]],[65,85,80,65,75,130,100])
             else:
@@ -630,6 +634,21 @@ class Studio(tk.Tk):
         try:indices=[int(x.strip()) for x in value.split(",")]
         except ValueError:messagebox.showerror("Invalid input","Enter numeric column indices.");return
         self.task("Count-only minimization",lambda:privacy_lab.minimize(source,indices),lambda r:self.set_inspection("Dataset minimization",r))
+
+    def disclosure_csv(self):
+        if self.busy:return
+        source=filedialog.askopenfilename(title="Select authorized local CSV",filetypes=[("CSV","*.csv")])
+        if not source:return
+        raw=simpledialog.askstring("Explicit numeric allowlist","Enter one-based column:bin-width pairs (example: 2:10,4:5). No sensitive columns.",parent=self)
+        if raw is None:return
+        minimum=simpledialog.askinteger("Minimum group size","Small-group threshold (2-1000):",initialvalue=25,minvalue=2,maxvalue=1000,parent=self)
+        if minimum is None:return
+        try:
+            pairs=[v.strip().split(":") for v in raw.split(",")]
+            if any(len(p)!=2 for p in pairs):raise ValueError()
+            indices=[int(p[0]) for p in pairs];widths=[p[1] for p in pairs]
+        except ValueError:messagebox.showerror("Invalid profile","Enter numeric column:width pairs.");return
+        self.task("Aggregate disclosure-risk comparison",lambda:privacy_lab.disclosure_report(source,indices,widths,minimum),lambda r:self.set_inspection("Dataset minimization",r))
 
     def artifact_destination(self,suffix):
         dest=filedialog.asksaveasfilename(defaultextension=suffix,filetypes=[("New copy","*"+suffix)])

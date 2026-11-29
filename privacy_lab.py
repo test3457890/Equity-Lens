@@ -171,3 +171,53 @@ def benchmark():
     quality=image_quality(before,after,[(PATCH[0],PATCH[1],PATCH[2]+1,PATCH[3]+1)])
     return {"mode":"synthetic privacy verification","tp":tp,"fn":len(positives)-tp,"fp":fp,"tn":len(negatives)-fp,"png_verified":verified_png(buf.getvalue(),after),"image_quality":quality,
             "limitation":"Eight authored toy strings and one synthetic image only. Not a real-world detector benchmark or privacy guarantee."}
+
+
+def disclosure_report(path,indices,widths,minimum=25):
+    """Compare exact and binned joint equivalence-class sizes without emitting rows or keys."""
+    from collections import Counter
+    from decimal import Decimal,InvalidOperation,ROUND_FLOOR,localcontext
+    if not indices or len(indices)>8 or len(indices)!=len(widths) or len(set(indices))!=len(indices):
+        raise ValueError("Choose 1 to 8 distinct numeric columns and one width per column")
+    if any(type(i)!=int or not 1<=i<=256 for i in indices) or type(minimum)!=int or not 2<=minimum<=1000:
+        raise ValueError("Invalid column index or group threshold")
+    def number(value):
+        if len(str(value))>64:raise ValueError("Numeric input too long")
+        try:d=Decimal(str(value))
+        except InvalidOperation as exc:raise ValueError("Expected numeric values") from exc
+        if not d.is_finite() or abs(d)>Decimal("1e12") or (d and d.adjusted()<-12):
+            raise ValueError("Numeric magnitude outside supported bounds")
+        return d
+    bins=[number(w) for w in widths]
+    if any(w<=0 for w in bins):raise ValueError("Bin widths must be positive")
+    p=inspection.bounded(path)
+    if p.is_symlink():raise ValueError("Symlink input refused")
+    exact=Counter();coarse=Counter();rows=missing=0
+    with p.open("r",encoding="utf-8-sig",newline="") as stream,localcontext() as ctx:
+        ctx.prec=48
+        reader=csv.reader(stream,strict=True);header=next(reader,[])
+        if not header or len(header)>256 or max(indices)>len(header):raise ValueError("Invalid CSV header")
+        if any(inspection.SENSITIVE_HEADER.search(header[i-1]) for i in indices):
+            raise ValueError("Sensitive column selected")
+        for row in reader:
+            rows+=1
+            if rows>100000 or len(row)!=len(header):raise ValueError("CSV row limit or malformed width")
+            raw=[row[i-1].strip() for i in indices]
+            if any(any(p.search(v) for p in inspection.PATTERNS) for v in raw):
+                raise ValueError("Sensitive pattern in selected column")
+            values=[None if v.lower() in MISSING else number(v) for v in raw]
+            if any(v is None for v in values):missing+=1;continue
+            key=tuple(values)
+            grouped=tuple(int((v/w).to_integral_value(rounding=ROUND_FLOOR)) for v,w in zip(values,bins))
+            exact[key]+=1;coarse[grouped]+=1
+    included=rows-missing
+    if included<minimum:raise ValueError("Insufficient complete rows for chosen group threshold")
+    def summary(counter):
+        sizes=list(counter.values());small=sum(v for v in sizes if v<minimum)
+        return {"groups":len(sizes),"singleton_rows":sum(v==1 for v in sizes),
+                "small_groups":sum(v<minimum for v in sizes),"rows_in_small_groups":small,
+                "small_row_fraction":small/included}
+    return {"mode":"joint numeric disclosure-risk simulation","selected_columns":len(indices),
+            "minimum_group_size":minimum,"complete_rows":included,"excluded_missing_rows":missing,
+            "comparison":[dict(summary(exact),name="Exact numeric values"),dict(summary(coarse),name="Generalized numeric bins")],
+            "limitation":"Local aggregate equivalence-class counts only. No group keys, row values or generalized dataset exported. Missing rows excluded; unselected fields and outside information may re-identify people. No anonymity guarantee or differential privacy."}
