@@ -54,6 +54,34 @@ class CNN:
     def logits(self,x):
         return self.forward(x)[0]
 
+class TorchCNN:
+    """Optional Torch CPU runtime; training from scratch, no weight loading."""
+    def __init__(self,seed=42):
+        try:
+            import torch
+        except ImportError as exc:raise ValueError("Optional reviewed PyTorch install required") from exc
+        self.torch=torch
+        torch.manual_seed(seed)
+        self.net=torch.nn.Sequential(torch.nn.Conv2d(1,8,3),torch.nn.ReLU(),torch.nn.AvgPool2d(2),
+                                     torch.nn.Flatten(),torch.nn.Linear(8*7*7,3)).cpu()
+    def fit(self,x,y,seed=42,epochs=24):
+        torch=self.torch
+        optimizer=torch.optim.SGD(self.net.parameters(),lr=.08)
+        rng=np.random.default_rng(seed)
+        xt=torch.from_numpy(x[:,None]);yt=torch.from_numpy(y).long()
+        self.net.train()
+        for _ in range(epochs):
+            order=rng.permutation(len(x))
+            for start in range(0,len(x),32):
+                ids=order[start:start+32]
+                optimizer.zero_grad()
+                loss=torch.nn.functional.cross_entropy(self.net(xt[ids]),yt[ids])
+                loss.backward();optimizer.step()
+    def logits(self,x):
+        self.net.eval()
+        with self.torch.no_grad():
+            return self.net(self.torch.from_numpy(x[:,None])).numpy()
+
 def calibration(y,prob):
     confidence=prob.max(axis=1)
     correct=prob.argmax(axis=1)==y
@@ -65,14 +93,15 @@ def calibration(y,prob):
     return {"ece_10_bins":ece,"multiclass_brier":float(np.mean(np.sum((prob-truth)**2,axis=1))),
             "nll":float(-np.log(np.clip(prob[np.arange(len(y)),y],1e-12,1)).mean())}
 
-def benchmark(seed=42):
+def benchmark(seed=42,backend="numpy"):
+    if backend not in ("numpy","torch"):raise ValueError("Unknown CNN backend")
     train=vehicle_lab.generate(seed,"train",180)
     val=vehicle_lab.generate(seed,"validation",60)
     test=vehicle_lab.generate(seed,"test",90)
     ytrain=np.array([s.label for s in train])
     yval=np.array([s.label for s in val])
     ytest=np.array([s.label for s in test])
-    model=CNN(seed)
+    model=CNN(seed) if backend=="numpy" else TorchCNN(seed)
     model.fit(batch(train),ytrain,seed)
     logits=model.logits(batch(val))
     temperature=min((.5,.75,1.,1.5,2.,3.),key=lambda t:calibration(yval,softmax(logits/t))["nll"])
@@ -91,7 +120,7 @@ def benchmark(seed=42):
     rng=np.random.default_rng(seed+100)
     ood=np.concatenate([np.zeros((10,16,16),dtype=np.float32),np.ones((10,16,16),dtype=np.float32),rng.random((20,16,16),dtype=np.float32)])
     confidence=softmax(model.logits(ood)/temperature).max(axis=1)
-    return {"mode":"trained synthetic crop CNN","seed":seed,"manifest":{k:vehicle_lab.manifest(v) for k,v in (("train",train),("validation",val),("test",test))},
+    return {"mode":"trained synthetic crop CNN","backend":backend,"seed":seed,"manifest":{k:vehicle_lab.manifest(v) for k,v in (("train",train),("validation",val),("test",test))},
             "temperature":temperature,"threshold":threshold,"rows":rows,
             "ood":{"n":len(ood),"abstention_rate":float((confidence<threshold).mean()),"mean_confidence":float(confidence.mean())},
             "limitation":"Trained convolutional crop classifier, not object detection. Temperature and threshold selected on validation only. OOD fixtures are blank, white and noise; no real-world unknown-object or safety guarantee."}
