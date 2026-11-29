@@ -71,6 +71,13 @@ try:
     app.task("Synthetic sensor fusion",sensor_research.benchmark,lambda r:app.set_inspection("Synthetic sensor research",r));wait()
     assert len(app.scans["Synthetic sensor research"]["rows"])==12
     snap("23-sensor-research.png")
+    app.set_theme("Dark");assert app.theme_name=="Dark"
+    snap("24-dark-sensor.png")
+    app.set_theme("Light");assert app.theme_name=="Light"
+    app.task("Cancellation fixture",lambda e: e.wait(5),lambda r: (_ for _ in ()).throw(AssertionError("Cancelled result applied")),cancellable=True)
+    app.cancel_active();wait()
+    assert "cancelled" in app.status.get()
+
     app.task("Privacy verification",privacy_lab.benchmark,lambda r:app.set_inspection("Privacy laboratory",r));wait()
     assert app.scans["Privacy laboratory"]["png_verified"];snap("15-privacy-lab.png")
     with tempfile.TemporaryDirectory() as tmp:
