@@ -6,7 +6,7 @@ Unified desktop, three modes, six educational labs, synthetic fairness and road-
 ## Foundation milestone (v0.5 alpha)
 - Local SQLite aggregate project snapshots, restore/delete and integrity checks.
 - Deterministic evidence explainer and optional loopback Ollama adapter for synthetic numeric results; real local model runtime still requires verification.
-- Historical source audit reference and exact-source replay script; independently calculated aggregate source results, Python exact-source replay pending.
+- Historical source audit reference and exact-source replay script; independent aggregate calculation and exact-source Python CI replay both verified.
 - Cross-platform CI tests, Linux GUI and unsigned source ZIP/checksum package. Physical Windows/macOS GUI, installers, signing and project license remain separate owner/hardware gates.
 - Read [platform validation](PLATFORM_VALIDATION.md) and [historical validation](HISTORICAL_VALIDATION.md).
 

@@ -3,7 +3,7 @@
 ## 0.5.0-alpha
 - Explicitly saved local SQLite aggregate research snapshots and hash-checked restore/delete.
 - Deterministic evidence explanation and optional local Ollama synthetic-only adapter.
-- Independent historical COMPAS aggregate result and exact-source replay command.
+- Independent historical COMPAS aggregate result and verified exact-source Python CI replay.
 - CI unsigned source ZIP and SHA-256 package; two new desktop integration captures.
 - Vehicle Perception and Privacy Laboratory phased build specifications.
 - Removed initial-import gallery workflow write permission. Real local model, physical OS validation and signed installers remain pending.

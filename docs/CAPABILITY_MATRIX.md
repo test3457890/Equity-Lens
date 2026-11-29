@@ -4,7 +4,7 @@
 |---|---|---|
 | Three workspaces | Linux desktop integration | Native Windows/macOS GUI not tested |
 | Synthetic model audit | Unit tests, repeatable benchmark | No real-world fairness proof |
-| Historical CSV audit | Fixture tests and independent published-source aggregate calculation | Exact-source Python replay pending |
+| Historical CSV audit | Fixture tests and independent published-source aggregate calculation | Exact-source Python replay passed; retrospective existing-score audit only |
 | Six educational labs | Unit and desktop tests | Independent synthetic/toy exercises |
 | Road-symbol lab | Synthetic held-out test | No actual vehicle perception |
 | Dataset inspector | Fixture tests, desktop view | Heuristic, not a privacy certification |

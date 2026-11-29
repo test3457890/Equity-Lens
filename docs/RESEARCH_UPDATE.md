@@ -40,3 +40,7 @@ Verified GitHub run [46277338230](https://github.com/test3457890/Equity-Lens/act
 - [Equity Lens source and CI](https://github.com/test3457890/Equity-Lens)
 
 Further work: review data provenance and rights, replicate retrospective aggregate results on authorized source data, test calibration and distribution shifts, strengthen privacy controls, validate platform accessibility and document release evidence. Do not use research output to make decisions about people.
+
+## 2026 foundation follow-up
+
+The independent retrospective aggregate audit and Python exact-source replay matched all four confusion-matrix counts for 6,172 filtered records from the published 7,214-record CSV. The observed accuracy of existing scores at the selected threshold was 66.07%. See [historical validation](HISTORICAL_VALIDATION.md) for provenance, rates, limitations and the verified run. These existing-score results are separate from the original classroom results and the synthetic experiments, and do not establish real-world model fairness or operational suitability.
