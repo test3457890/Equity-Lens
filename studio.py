@@ -393,9 +393,16 @@ class Studio(tk.Tk):
             r=self.scans.get(name)
             if r:
                 self.table(("Fixture check","Observed result"),[("Detected planted strings",r["tp"]),("Missed planted strings",r["fn"]),("False-positive toy strings",r["fp"]),("True negative toy strings",r["tn"]),("PNG pixel/chunk verification","PASS" if r["png_verified"] else "FAIL")],[300,200],True)
+                q=r.get("image_quality")
+                if q:
+                    self.note(f'Pixel quality: RGB MSE {q["rgb_mse"]:.2f} | PSNR {q["psnr_db"]:.2f} dB | Changed pixels {q["changed_pixels"]:,} | Nonblack selected pixels {q["nonopaque_selected_pixels"]} | Changed unselected pixels {q["changed_unselected_pixels"]}')
             else:self.note("NOT RUN. The before/after preview is generated, not real user data.")
             v=self.scans.get("Vehicle perception lab")
             if v:self.note("Cross-lab utility: "+ "; ".join(m["name"]+": "+fmt(m["privacy_accuracy_delta"]," pp")+" accuracy change" for m in v["models"])+". Marker is outside the annotated sign crop; this does not establish utility for arbitrary redaction.")
+            loc=self.scans.get("Synthetic localization")
+            if loc:
+                rows={x["condition"]:x for x in loc["rows"]}
+                self.note("Full-frame sign localization AP50 after marker redaction: "+fmt(rows["Privacy redaction"]["ap"]-rows["Clean"]["ap"]," pp")+" change; synthetic marker only.")
             self.note("Eight authored toy strings and one synthetic image. No guarantee of privacy, anonymity or automatic detection.")
             return
         if name=="Dataset minimization":
