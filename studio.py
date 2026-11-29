@@ -13,6 +13,7 @@ import perception
 import projects
 import evidence_assistant
 import vehicle_lab
+import localization_lab
 import privacy_lab
 from PIL import Image, ImageDraw, ImageTk
 
@@ -23,14 +24,14 @@ SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
-    ("VEHICLE PERCEPTION", ["Vehicle perception lab"]),
+    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization"]),
     ("PRIVACY LAB", ["Privacy laboratory", "Dataset minimization", "Artifact privacy"]),
     ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
     "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export", "Vehicle perception lab", "Privacy laboratory"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization"},
 }
 
 def fmt(value, unit="%"):
@@ -194,6 +195,7 @@ class Studio(tk.Tk):
         if name in ("Dataset inspector","Model library","Notebook inspector","Road-symbol laboratory"):
             self.inspection_view(name);return
         if name=="Vehicle perception lab":self.vehicle_view();return
+        if name=="Synthetic localization":self.localization_view();return
         if name in ("Privacy laboratory","Dataset minimization","Artifact privacy"):self.privacy_view(name);return
         if name=="Project history":self.project_view();return
         if name=="Evidence assistant":self.assistant_view();return
@@ -348,6 +350,35 @@ class Studio(tk.Tk):
         mc.bind("<<ComboboxSelected>>",refresh);cc.bind("<<ComboboxSelected>>",choose);table.bind("<<TreeviewSelect>>",select)
         refresh()
         self.note("Ground-truth boxes are supplied to classifiers. No localization, live video, physical vehicle control or safety certification.")
+
+    def localization_view(self):
+        name="Synthetic localization"
+        self.subtitle.configure(text="Full-frame synthetic sign localization | CPU only | Untrained color heuristic")
+        ttk.Button(self.content,text="Run localization and robustness sweep",command=lambda:self.task("Synthetic localization",localization_lab.benchmark,lambda r:self.set_inspection(name,r))).pack(anchor="w")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
+        condition=tk.StringVar(value="Clean");level=tk.StringVar(value="3")
+        cc=ttk.Combobox(controls,textvariable=condition,values=("Clean",)+localization_lab.CONDITIONS+("Privacy redaction",),state="readonly",width=24);cc.pack(side="left")
+        lc=ttk.Combobox(controls,textvariable=level,values=("1","2","3"),state="readonly",width=4);lc.pack(side="left",padx=6)
+        ttk.Label(controls,text="Severity (ignored for clean/redaction)",style="White.TLabel").pack(side="left")
+        panel=ttk.Frame(self.content,style="White.TFrame");panel.pack(fill="x")
+        left=ttk.Label(panel,background="white");left.pack(side="left",padx=4)
+        right=ttk.Label(panel,background="white");right.pack(side="left",padx=4)
+        scene=vehicle_lab.generate(42,"test",30)[0]
+        def preview(_=None):
+            selected=condition.get()
+            image=scene.image.copy() if selected=="Clean" else vehicle_lab.transform(scene,selected) if selected=="Privacy redaction" else localization_lab.disturbed(scene,selected,int(level.get()))
+            actual=image.copy()
+            ImageDraw.Draw(actual).rectangle((scene.box[0],scene.box[1],scene.box[2]-1,scene.box[3]-1),outline=(255,255,255),width=2)
+            predicted=image.copy()
+            for d in localization_lab.detect(image):
+                x1,y1,x2,y2=d["box"];ImageDraw.Draw(predicted).rectangle((x1,y1,x2-1,y2-1),outline=(0,255,255),width=2)
+            for widget,im,label in ((left,actual,"Ground truth"),(right,predicted,"Full-frame predictions")):
+                pic=ImageTk.PhotoImage(im.resize((230,153)));widget.configure(image=pic,text=label,compound="top");widget.image=pic
+        cc.bind("<<ComboboxSelected>>",preview);lc.bind("<<ComboboxSelected>>",preview);preview()
+        result=self.scans.get(name)
+        if not result:self.note("NOT RUN. Preview uses synthetic imagery; run the benchmark to record aggregate evidence.");return
+        self.table(("Condition","Level","TP","FP","FN","F1","AP50","AP75","p95 ms","FPS"),[(x["condition"],x["severity"],x["tp"],x["fp"],x["fn"],fmt(x["f1"]),fmt(x["ap"]),fmt(x["ap75"]),f'{x["latency_p95_ms"]:.2f}',f'{x["throughput_fps"]:.1f}') for x in result["rows"]],[150,65,65,65,65,65,70,70,80,70])
+        self.note(result["limitation"])
 
     def privacy_view(self,name):
         self.subtitle.configure(text="Offline privacy research | Review outputs before sharing")
