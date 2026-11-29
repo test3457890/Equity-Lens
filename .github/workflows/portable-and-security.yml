@@ -1,0 +1,52 @@
+name: Portable packages and dependency security
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth python3-tk
+      - run: python -m pip install -r requirements.txt pyinstaller==6.22.3
+      - run: python build_portable.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: equity-lens-portable-${{ matrix.os }}
+          path: portable-output/
+          if-no-files-found: error
+  dependency-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m venv .research-env
+      - run: .research-env/bin/python -m pip install -r requirements.txt
+      - run: mkdir -p security-evidence && .research-env/bin/python -m pip freeze > security-evidence/resolved-dependencies.txt
+      - run: python -m pip install pip-audit==2.10.1 cyclonedx-bom==7.5.0
+      - run: cyclonedx-py environment .research-env/bin/python --output-file security-evidence/sbom.json
+      - run: pip-audit -r security-evidence/resolved-dependencies.txt --format json --output security-evidence/dependency-audit.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: equity-lens-dependency-security
+          path: security-evidence/
+          if-no-files-found: error
