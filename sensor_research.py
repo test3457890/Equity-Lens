@@ -55,11 +55,12 @@ def metric(truth,estimate):
             "mae_m":float(np.mean(np.abs(estimate[valid]-truth[valid]))) if valid.any() else None,
             "target_rays":int(target.sum()),"observed_rays":int(valid.sum())}
 
-def benchmark(seed=42):
+def benchmark(seed=42,cancel=None):
     rows=[];manifest=hashlib.sha256()
     for severity in (1,2,3):
         truths=[];readings={name:[] for name in ("depth","lidar","radar","fusion")}
         for frame in range(60):
+            if cancel is not None and cancel.is_set():raise InterruptedError('Cancelled')
             truth,result=observations(frame,seed,severity)
             truths.append(truth)
             for name,values in result.items():readings[name].append(values)
