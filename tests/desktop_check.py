@@ -42,5 +42,14 @@ try:
         p=Path(tmp)/"evidence.json"
         with patch("studio.filedialog.asksaveasfilename",return_value=str(p)):app.export()
         data=json.loads(p.read_text());assert data["audit"]["n"]==7214 and len(data["learning"])==6 and len(data["road_symbols"]["conditions"])==4 and "sample@example.invalid" not in str(data)
-    print("Desktop launch, mode state, six labs, stability, aggregate export: PASS")
+    import projects
+    with tempfile.TemporaryDirectory() as tmp:
+        app.project_store=projects.ProjectStore(Path(tmp)/"test-project.sqlite3")
+        ident=app.project_store.save("Synthetic research fixture",app.evidence())
+        app.open_view("Project history");snap("12-project-history.png")
+        app.restore_project(ident);assert app.data["n"]==7214 and app.road is not None
+        app.project_store.delete(ident);assert not app.project_store.list()
+    app.explain_evidence();assert "Deterministic evidence explanation" in app.assistant_text
+    snap("13-evidence-assistant.png")
+    print("Desktop launch, shared modes, labs, inspectors, project restoration, evidence assistant and aggregate export: PASS")
 finally:app.destroy()
