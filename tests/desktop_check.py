@@ -71,6 +71,14 @@ try:
     app.task("Synthetic sensor fusion",sensor_research.benchmark,lambda r:app.set_inspection("Synthetic sensor research",r));wait()
     assert len(app.scans["Synthetic sensor research"]["rows"])==12
     snap("23-sensor-research.png")
+    import learned_detection
+    app.task("Learned detection",learned_detection.benchmark,lambda r:app.set_inspection("Learned detection",r));wait()
+    assert app.scans["Learned detection"]["map50"]>.4
+    snap("25-learned-detection.png")
+    import segmentation_research
+    app.task("Segmentation research",segmentation_research.benchmark,lambda r:app.set_inspection("Segmentation research",r));wait()
+    assert app.scans["Segmentation research"]["mean_iou"]>.5
+    snap("26-segmentation-research.png")
     app.set_theme("Dark");assert app.theme_name=="Dark"
     snap("24-dark-sensor.png")
     app.set_theme("Light");assert app.theme_name=="Light"

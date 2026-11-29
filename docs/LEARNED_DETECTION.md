@@ -1,0 +1,7 @@
+# Learned detection and segmentation research
+
+A separate learned sliding-window detector uses scikit-learn logistic regression with RGB spatial descriptors. Synthetic scene annotations label training windows; full-frame inference receives only RGB pixels. Four window shapes, fixed stride, class-aware NMS, negative scenes, 48 training, 18 validation and 30 test scenes. The operating threshold is selected on validation macro F1. Test mAP50/mAP75 average class AP over retained candidates with a 0.25 score floor, not the COCO metric. Reports include per-class precision/recall/F1, TP/FP/FN and CPU latency. No pretrained weights, real road imagery, live capture or vehicle control.
+
+Supervised semantic segmentation uses a random forest with RGB and local box-mean features, training on authored pixel-level masks and evaluating separate synthetic frames. Report per-class and mean IoU, pixel accuracy and a confusion matrix. The desktop shows side-by-side original, ground truth and predicted masks, using only generated data. This is not real-road segmentation or an instance detector.
+
+Both workspaces use shared aggregate evidence, persistence and cancellation. Tests and desktop capture must pass before merging. Existing crop CNN and color-component localization remain available as separate experiments. No actual CARLA, real depth estimation, GPU benchmarking, external dataset scores, or safety claim.
