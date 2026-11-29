@@ -1,18 +1,18 @@
 # Research and development roadmap
 
-## First development milestone
-- Unified desktop app and three shared workspaces.
-- Six independent educational labs and a synthetic road-symbol robustness experiment.
-- Historical research summary, fixed-score aggregate audit, synthetic model benchmark and stability tests.
-- Bounded CSV and notebook inspection, local model metadata, verified aggregate export.
-- Actual Linux screenshot gallery, CI and research presentation outline.
+## Completed initial milestone (v0.4)
+Unified desktop, three modes, six educational labs, synthetic fairness and road-symbol experiments, bounded CSV/notebook/model inspection, aggregate evidence exports and 17 verified screenshots.
 
-## Next development milestones
-1. Independently validate an authorized historical dataset and document provenance, filtering, sample counts and methodological differences from the 2020 study. No training models to score actual individuals.
-2. Expand aggregate calibration, distribution shift tests and uncertainty analysis; add explicit missingness and proxy auditing.
-3. Implement project manifests and persistent local research history, data/model license register, safe model-format verification, cancellation, diagnostics and settings.
-4. Expand educational image experiments with appropriately licensed non-person test datasets; evaluate shifts and explain limitations. Do not build vehicle control or claim driving safety.
-5. Optional local assistant restricted to aggregate research summaries; isolated model integration, no untrusted notebook execution or private-data upload.
-6. Validate physical Windows/macOS desktops, accessibility and DPI, reproducible dependencies and security posture; select license, build and verify signed installers.
+## Foundation milestone (v0.5 alpha)
+- Local SQLite aggregate project snapshots, restore/delete and integrity checks.
+- Deterministic evidence explainer and optional loopback Ollama adapter for synthetic numeric results; real local model runtime still requires verification.
+- Historical source audit reference and exact-source replay script; independently calculated aggregate source results, Python exact-source replay pending.
+- Cross-platform CI tests, Linux GUI and unsigned source ZIP/checksum package. Physical Windows/macOS GUI, installers, signing and project license remain separate owner/hardware gates.
+- Read [platform validation](PLATFORM_VALIDATION.md) and [historical validation](HISTORICAL_VALIDATION.md).
 
-Original group documents require rights and privacy review before public redistribution. No production readiness, real-world fairness, driving safety or licensing claim is implied.
+## Next: separate laboratories, shared application
+- [Vehicle Perception Laboratory build plan](VEHICLE_PERCEPTION_LAB_PLAN.md): V1–V7, synthetic through licensed benchmarks, offline simulation and robustness.
+- [Privacy Laboratory build plan](PRIVACY_LAB_PLAN.md): P1–P7, data minimization, artifact review, image privacy, verification and utility.
+- Reuse common project manifests, model/dataset registry, job runner, evidence and export contracts. Extend diagnostic/cancellation and dataset/model license register before integrating heavy runtimes. Preserve the 2020 archive and no individual risk scoring or driving-control functionality.
+
+Future releases must separately validate real local models, physical operating systems, DPI/accessibility and dependency review. License and signed installers require owner decisions and credentials. No original course material redistribution, live vehicle control or real-world fairness guarantee.

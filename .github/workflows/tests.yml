@@ -32,37 +32,23 @@ jobs:
           path: screenshots/*.png
           if-no-files-found: error
 
-  publish-gallery:
-    # Only this owner-created initial import branch, never a pull_request or main.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/studio-initial-import'
+  package:
     needs: [unit, desktop]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: studio-linux-screenshots
-          path: screenshots
-      - name: Validate capture inventory and publish only screenshot files
+      - name: Package tracked development source only
         shell: bash
         run: |
           set -euo pipefail
-          expected=(01-professional-overview.png 02-essential.png 03-technical.png 04-group-audit.png 05-threshold-explorer.png 06-stability.png 07-archive.png 08-dataset-inspector.png 09-notebook-inspector.png 10-model-library.png 11-road-symbols.png lab-01.png lab-02.png lab-03.png lab-04.png lab-05.png lab-06.png)
-          for file in "${expected[@]}"; do
-            test -f "screenshots/$file"
-            test ! -L "screenshots/$file"
-            test "$(file -b --mime-type "screenshots/$file")" = "image/png"
-            git add -- "screenshots/$file"
-          done
-          printf 'Captured by the Linux desktop test from commit %s.\n' "$GITHUB_SHA" > screenshots/CAPTURE_SOURCE.txt
-          git add -- screenshots/CAPTURE_SOURCE.txt
-          test "$(git ls-remote origin refs/heads/feature/studio-initial-import | cut -f1)" = "$GITHUB_SHA"
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Publish verified synthetic-data desktop screenshots"
-          git push origin HEAD:refs/heads/feature/studio-initial-import
+          mkdir -p dist
+          git archive --format=zip --prefix=Equity-Lens-Studio-0.5.0-alpha/ -o dist/Equity-Lens-Studio-0.5.0-alpha-source.zip HEAD -- '*.py' '*.md' requirements.txt setup-windows.cmd launch-windows.cmd .gitignore web screenshots
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          unzip -t dist/Equity-Lens-Studio-0.5.0-alpha-source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: equity-lens-source-0.5.0-alpha
+          path: dist/
+          if-no-files-found: error

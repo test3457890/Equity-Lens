@@ -1,5 +1,6 @@
 """Local, explicitly saved aggregate research snapshots. Not an encrypted vault."""
 import sqlite3
+from contextlib import contextmanager
 import json
 import hashlib
 import datetime
@@ -21,6 +22,7 @@ def encode(evidence):
 class ProjectStore:
     def __init__(self,path):
         self.path=Path(path)
+    @contextmanager
     def connect(self):
         self.path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
         if self.path.is_symlink():raise ValueError("Database symlink refused")
@@ -29,9 +31,11 @@ class ProjectStore:
                 fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600);os.close(fd)
             except FileExistsError:pass
         db=sqlite3.connect(self.path,timeout=5)
-        db.execute("PRAGMA trusted_schema=OFF")
-        db.execute("CREATE TABLE IF NOT EXISTS snapshots (id INTEGER PRIMARY KEY, name TEXT NOT NULL, saved TEXT NOT NULL, mode TEXT NOT NULL, digest TEXT NOT NULL, payload BLOB NOT NULL)")
-        return db
+        try:
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("CREATE TABLE IF NOT EXISTS snapshots (id INTEGER PRIMARY KEY, name TEXT NOT NULL, saved TEXT NOT NULL, mode TEXT NOT NULL, digest TEXT NOT NULL, payload BLOB NOT NULL)")
+            with db:yield db
+        finally:db.close()
     def save(self,name,evidence):
         name=name.strip()
         if not 1<=len(name)<=80 or any(ord(c)<32 for c in name):raise ValueError("Invalid project name")

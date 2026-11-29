@@ -2,11 +2,11 @@
 
 Independent, offline-first AI research, algorithm validation, fairness auditing and educational machine learning. Inspired by a July 2020 Inspirit AI Scholars group project on criminal justice. Not affiliated with or endorsed by Inspirit AI, Ballin Electric or any other institution.
 
-Development preview v0.4.0-alpha. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
+Development preview v0.5.0-alpha. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
 
 ## Application screenshots
 
-Actual desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. These are not mockups or physical Windows/macOS validation.
+Actual v0.4 desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. Current v0.5 captures are available in CI artifacts. These are not mockups or physical Windows/macOS validation.
 
 ![Professional workspace](screenshots/01-professional-overview.png)
 
@@ -35,17 +35,25 @@ The original synthetic browser demonstration is available at [web/index.html](we
 |---|---|
 | Workspaces | Essential, Professional and Technical share research state |
 | Fairness | Synthetic logistic regression / random forest, proxy-reduced experiment, aggregate group metrics, Wilson intervals, threshold exploration |
-| Historical audit | Retrospective analysis of existing COMPAS scores, using allowlisted fields; real source dataset not yet tested |
+| Historical audit | Retrospective analysis of existing COMPAS scores, using allowlisted fields; independent published-source aggregate calculation complete; exact-source Python replay pending |
 | Learning | Six independently written Python, regression, classification, sentiment, neural-pattern and robustness labs |
 | Road-symbol lab | Abstract synthetic shapes under light, noise and occlusion transformations; not actual vehicle perception |
 | Privacy | Bounded CSV missingness and heuristic sensitive-header/value-pattern counts; no raw values or headers retained in results |
 | Model library | Local ONNX file hashes and basic safetensors extent checks; no model loading or inference |
 | Notebook inspector | Structural counts only; never executes imported code |
 | Evidence | Session aggregate JSON written atomically, reopened and hash-verified |
+| Project history | Explicit local SQLite snapshots, integrity-checked restore/delete |
+| Evidence assistant | Deterministic aggregate explanation and optional mock-tested local Ollama adapter for synthetic metrics |
 
 ## Synthetic research result
 
 In the reproducible seed-42 demonstration, the largest measured group error-rate disparity decreased from 14.9 to 4.3 percentage points compared with baseline logistic regression; accuracy decreased from 71.7% to 67.6%. These are simulated results, not evidence of improved fairness on actual cases. See [research update](docs/RESEARCH_UPDATE.md).
+
+## Foundation and lab plans
+
+[Historical validation](docs/HISTORICAL_VALIDATION.md) · [Platform validation and distribution](docs/PLATFORM_VALIDATION.md) · [Vehicle Perception Laboratory](docs/VEHICLE_PERCEPTION_LAB_PLAN.md) · [Privacy Laboratory](docs/PRIVACY_LAB_PLAN.md)
+
+Source ZIP and checksum are produced by the successful CI package job. No signed installer or official GitHub release yet. Real local Ollama model execution remains unverified.
 
 ## Documentation
 
@@ -60,6 +68,6 @@ python -m pip install pytest
 python -m pytest -q
 ```
 
-GitHub Actions runs unit tests on Ubuntu, Windows and macOS and exercises the Linux desktop under Xvfb, including real screenshots. See the [current workflow results](https://github.com/test3457890/Equity-Lens/actions). Physical Windows/macOS GUI runtime testing, real COMPAS dataset validation, dependency audit, accessibility and signed installers remain outstanding.
+GitHub Actions runs unit tests on Ubuntu, Windows and macOS and exercises the Linux desktop under Xvfb, including real screenshots. See the [current workflow results](https://github.com/test3457890/Equity-Lens/actions). Physical Windows/macOS GUI runtime testing, exact-source Python replay, dependency audit, accessibility and signed installers remain outstanding.
 
 Original private notebooks, group presentations, student names, correspondence and datasets are not distributed. Historical results are archival, not independently reproduced. License selection and third-party review are pending; do not infer redistribution rights from public visibility.

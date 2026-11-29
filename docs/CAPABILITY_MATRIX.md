@@ -1,18 +1,18 @@
-# v0.4.0-alpha capability and validation matrix
+# v0.5.0-alpha capability and validation matrix
 
 | Capability | Evidence | Boundary |
 |---|---|---|
 | Three workspaces | Linux desktop integration | Native Windows/macOS GUI not tested |
 | Synthetic model audit | Unit tests, repeatable benchmark | No real-world fairness proof |
-| Historical CSV audit | Controlled fixture tests | Real COMPAS source not tested |
+| Historical CSV audit | Fixture tests and independent published-source aggregate calculation | Exact-source Python replay pending |
 | Six educational labs | Unit and desktop tests | Independent synthetic/toy exercises |
 | Road-symbol lab | Synthetic held-out test | No actual vehicle perception |
 | Dataset inspector | Fixture tests, desktop view | Heuristic, not a privacy certification |
 | Notebook inspector | Fixture tests, desktop view | Structure only, never executes code |
 | Model file inspection | Fixture tests, desktop view | Hash/basic extents, no inference |
 | Aggregate JSON export | Unit and desktop tests | Byte integrity, not anonymity or signature |
-| Project persistence and model catalog | Not implemented | Session-only metadata records |
-| Local AI assistant | Planned | No connector or model installed |
-| Signed installers and releases | Not implemented | Source development preview |
+| Project persistence | SQLite aggregate snapshots with integrity checks | Local unencrypted storage, not a secure vault |
+| Evidence assistant | Deterministic explainer and mock-tested optional Ollama adapter | Real local model not verified; synthetic numeric payload only |
+| Source packaging | CI ZIP and SHA-256 | Unsigned source only, not an installer or official release |
 
 v0.4 test evidence: [run 46277338230](https://github.com/test3457890/Equity-Lens/actions/runs/46277338230). An earlier successful v0.3 run is [46276878563](https://github.com/test3457890/Equity-Lens/actions/runs/46276878563). Passing tests do not establish production safety, model fairness or privacy.
