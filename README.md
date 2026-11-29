@@ -53,6 +53,8 @@ In the reproducible seed-42 demonstration, the largest measured group error-rate
 
 ## Foundation and laboratory implementation
 
+[Development increment: synthetic localization, severity sweeps and privacy utility](docs/LOCALIZATION_DEVELOPMENT.md). See pull request checks for verification status; this is not a new release.
+
 [Laboratory status and validation](docs/LABORATORY_STATUS.md)
 
 
