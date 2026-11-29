@@ -452,9 +452,13 @@ class Studio(tk.Tk):
         name="Learned detection"
         self.subtitle.configure(text="Trainable full-frame multiclass detector | Synthetic signs, vehicles and barriers")
         ttk.Button(self.content,text="Train and evaluate detector",command=lambda:self.task("Learned detection",lambda event:learned_detection.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
+        ttk.Button(self.content,text="Compare learned box refinement",command=lambda:self.task("Box refinement comparison",lambda event:learned_detection.refinement_benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
         result=self.scans.get(name)
         if not result:self.note("NOT RUN. Uses training windows labeled from synthetic annotations; the detector receives full RGB frames only at inference.");return
-        scene=learned_detection.generate(result["seed"],"test",30)[result["preview_index"]]
+        generate=learned_detection.comparison_scenes if result.get("refinement") else learned_detection.generate
+        scene=generate(result["seed"],"test",30)[result["preview_index"]]
+        if result.get("refinement"):
+            self.table(("Variant","mAP50","mAP75","FP","FN"),[(x["name"],fmt(x["map50"]),fmt(x["map75"]),x["fp"],x["fn"]) for x in result["comparison"]],[245,95,95,65,65])
         panels=ttk.Frame(self.content,style="White.TFrame");panels.pack(fill="x",pady=5)
         colors=["#ff6666","#6bb5ff","#ffcf60"]
         for label,objects in (("Ground truth",scene.objects),("Learned detections",result["preview_predictions"])):

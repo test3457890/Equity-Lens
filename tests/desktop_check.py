@@ -75,6 +75,11 @@ try:
     app.task("Learned detection",learned_detection.benchmark,lambda r:app.set_inspection("Learned detection",r));wait()
     assert app.scans["Learned detection"]["map50"]>.4
     snap("25-learned-detection.png")
+    app.task("Box refinement comparison",learned_detection.refinement_benchmark,lambda r:app.set_inspection("Learned detection",r));wait()
+    comparison=app.scans["Learned detection"]
+    assert comparison["refinement"] and len(comparison["comparison"])==2
+    print("Box refinement held-out aggregate:",json.dumps(comparison["comparison"],allow_nan=False))
+    snap("29-box-refinement-comparison.png")
     import segmentation_research
     app.task("Segmentation research",segmentation_research.benchmark,lambda r:app.set_inspection("Segmentation research",r));wait()
     assert app.scans["Segmentation research"]["mean_iou"]>.5
