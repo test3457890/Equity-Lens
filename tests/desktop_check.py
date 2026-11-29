@@ -97,6 +97,7 @@ try:
         csv=Path(tmp)/"schema.csv";csv.write_text("email,measurement\n"+"".join(f"demo@example.invalid,{i}\n" for i in range(30)),encoding="utf-8")
         app.set_inspection("Dataset minimization",privacy_lab.schema(csv));snap("16-privacy-schema.png")
         app.set_inspection("Dataset minimization",privacy_lab.minimize(csv,[2]));snap("17-privacy-minimization.png")
+        app.set_inspection("Dataset minimization",privacy_lab.disclosure_report(csv,[2],[10],5));snap("30-dataset-disclosure-risk.png")
         src=Path(tmp)/"original.png";dest=Path(tmp)/"verified.png"
         privacy_lab.fixture_image()[0].save(src)
         app.set_inspection("Artifact privacy",privacy_lab.image_export(src,dest,[(4,104,62,124)]));snap("18-artifact-privacy.png")
