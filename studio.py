@@ -15,6 +15,7 @@ import evidence_assistant
 import vehicle_lab
 import localization_lab
 import privacy_lab
+import media_privacy
 from PIL import Image, ImageDraw, ImageTk
 
 VERSION = "0.6.0-alpha"
@@ -50,6 +51,8 @@ class Studio(tk.Tk):
         self.road = None
         self.project_store = projects.ProjectStore(Path.home()/".equity-lens"/"projects.sqlite3")
         self.assistant_text = None
+        self.local_models = []
+        self.local_model_choice = tk.StringVar(value="")
         self.tasks = queue.Queue()
         self.busy = False
         self.view = "Overview"
@@ -422,6 +425,8 @@ class Studio(tk.Tk):
         buttons=ttk.Frame(self.content,style="White.TFrame");buttons.pack(fill="x")
         ttk.Button(buttons,text="Clean notebook copy",command=self.clean_notebook).pack(side="left",padx=(0,5))
         ttk.Button(buttons,text="Verified PNG copy",command=self.clean_image).pack(side="left")
+        ttk.Button(buttons,text="Inspect PCM WAV",command=lambda:self.inspect_file(name,media_privacy.inspect_wav,[("PCM WAV","*.wav")])).pack(side="left",padx=5)
+        ttk.Button(buttons,text="Mute reviewed WAV ranges",command=self.clean_audio).pack(side="left")
         self.note("Notebook cleaning removes outputs and metadata but retains source. Review code and markdown for private content. PNG export re-encodes oriented RGB pixels, optionally applying explicit opaque rectangles. No OCR, QR, face or object detection; unselected pixels may be sensitive.")
         r=self.scans.get(name)
         if r:self.table(("Output evidence","Result"),[(k,str(v)) for k,v in r.items() if k!="limitation"],[230,440]);self.note(r["limitation"])
@@ -442,6 +447,20 @@ class Studio(tk.Tk):
         if dest and Path(dest).resolve().is_relative_to(audit.ROOT.resolve()):
             messagebox.showerror("Choose private destination","Save transformed user inputs outside the repository.");return None
         return dest
+
+    def clean_audio(self):
+        if self.busy:return
+        src=filedialog.askopenfilename(filetypes=[("PCM WAV","*.wav")])
+        if not src:return
+        try:info=media_privacy.inspect_wav(src)
+        except Exception:messagebox.showerror("Invalid audio","Only bounded uncompressed PCM WAV is supported.");return
+        raw=simpledialog.askstring("Reviewed mute ranges",f'Duration: {info["duration_seconds"]:.3f} seconds. Enter reviewed start,end ranges in seconds, separated by semicolons. Example: 0.5,1.2. Review source audio separately first.',parent=self)
+        if not raw:return
+        try:ranges=[tuple(float(v.strip()) for v in p.split(",")) for p in raw.split(";")]
+        except ValueError:messagebox.showerror("Invalid ranges","Enter numeric start,end pairs.");return
+        if not messagebox.askokcancel("Confirm audio copy","Mute only the specified intervals, preserving all other audio. No speech detection or guarantee of privacy. Review the output before sharing."):return
+        dest=self.artifact_destination(".wav")
+        if dest:self.task("Verified PCM WAV export",lambda:media_privacy.mute_wav(src,dest,ranges),lambda r:self.set_inspection("Artifact privacy",r))
 
     def clean_notebook(self):
         if self.busy:return
@@ -478,7 +497,10 @@ class Studio(tk.Tk):
 
     def project_view(self):
         self.note("Save named local research snapshots. SQLite retains aggregate evidence only; it is not encrypted and is not a secure deletion system. No automatic cloud sync.")
-        ttk.Button(self.content,text="Save current snapshot",command=self.save_project).pack(anchor="w",pady=4)
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
+        ttk.Button(controls,text="Save current snapshot",command=self.save_project).pack(side="left",padx=4)
+        ttk.Button(controls,text="Backup snapshots",command=self.backup_projects).pack(side="left",padx=4)
+        ttk.Button(controls,text="Import trusted backup",command=self.import_projects).pack(side="left",padx=4)
         try:
             rows=self.project_store.list()
         except (OSError,ValueError,projects.StoreError):
@@ -496,6 +518,21 @@ class Studio(tk.Tk):
                 except (OSError,ValueError,projects.StoreError):messagebox.showerror("Delete failed","Unable to remove the selected snapshot.")
         ttk.Button(self.content,text="Restore selected",command=load).pack(side="left",padx=4)
         ttk.Button(self.content,text="Delete selected",command=remove).pack(side="left",padx=4)
+
+    def backup_projects(self):
+        if self.busy:return
+        if not messagebox.askokcancel("Private backup","Back up all saved aggregate snapshots and project names to a new unencrypted local JSON file? Keep it private."):return
+        dest=self.artifact_destination(".json")
+        if dest:self.task("Research backup",lambda:self.project_store.backup(dest),lambda r:self.log("BACKUP | "+str(r["count"])+" snapshots | SHA-256 "+r["sha256"][:12]))
+
+    def import_projects(self):
+        if self.busy:return
+        source=filedialog.askopenfilename(filetypes=[("Trusted Studio backup","*.json")])
+        if not source or not messagebox.askokcancel("Import backup","Only import a backup you created and trust. Checksums detect corruption, not malicious modification. Existing records will not be replaced."):return
+        def done(r):
+            self.log("RECOVERY | "+str(r["imported"])+" imported | "+str(r["skipped"])+" duplicates skipped")
+            self.open_view("Project history")
+        self.task("Research backup import",lambda:self.project_store.import_backup(source),done)
 
     def save_project(self):
         if self.busy or not self.data:return
@@ -518,7 +555,13 @@ class Studio(tk.Tk):
     def assistant_view(self):
         self.note("Offline evidence explainer uses deterministic calculations, not a language model. Optional Ollama interpretation is limited to the numeric synthetic benchmark and requires an installed local model.")
         ttk.Button(self.content,text="Explain current evidence",command=self.explain_evidence).pack(anchor="w",pady=4)
-        ttk.Button(self.content,text="Optional local Ollama explanation",command=self.ask_ollama).pack(anchor="w",pady=4)
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
+        ttk.Button(controls,text="Discover installed models",command=self.discover_local_models).pack(side="left",padx=4)
+        ttk.Combobox(controls,textvariable=self.local_model_choice,values=[m["name"] for m in self.local_models],state="readonly",width=26).pack(side="left",padx=4)
+        ttk.Button(controls,text="Optional local Ollama explanation",command=self.ask_ollama).pack(side="left",padx=4)
+        if self.local_models:
+            self.table(("Local tag","Service-reported digest","License"),[(m["name"],m["reported_digest"] or "Unavailable",m["license"]) for m in self.local_models],[160,350,100],True)
+            self.note("Digest reported by the service, not independently verified. Review model license and local service configuration before use.")
         box=tk.Text(self.content,wrap="word",bg="#f5f7f9",fg=INK,height=16,font=("Segoe UI",10))
         box.pack(fill="both",expand=True,pady=8)
         box.insert("1.0",self.assistant_text or "No explanation yet. Run a benchmark first.")
@@ -529,10 +572,20 @@ class Studio(tk.Tk):
         self.assistant_text=evidence_assistant.explain(self.data)
         self.open_view("Evidence assistant")
 
+    def discover_local_models(self):
+        if self.busy:return
+        if not messagebox.askokcancel("Local discovery","Query only the loopback Ollama model list? No datasets or prompts are sent."):return
+        def done(records):
+            self.local_models=records
+            self.local_model_choice.set("")
+            self.open_view("Evidence assistant")
+            if not records:messagebox.showinfo("Local models","No eligible installed local tags returned.")
+        self.task("Discover local model tags",evidence_assistant.installed_models,done)
+
     def ask_ollama(self):
         if self.busy or not self.data:return
         if self.data["mode"]!="synthetic":messagebox.showinfo("Unavailable","Model interpretation is limited to synthetic aggregate metrics.");return
-        model=simpledialog.askstring("Local model","Installed local Ollama model tag (example: llama3.2:3b). No model is downloaded.",parent=self)
+        model=self.local_model_choice.get() or simpledialog.askstring("Local model","Installed local Ollama model tag (example: llama3.2:3b). No model is downloaded.",parent=self)
         if not model:return
         if not messagebox.askokcancel("Local service","Send only synthetic numeric benchmark metrics to the local Ollama service at 127.0.0.1:11434? Confirm the model and service are offline and locally configured."):return
         data=self.data

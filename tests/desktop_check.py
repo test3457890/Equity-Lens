@@ -77,6 +77,11 @@ try:
         assert app.scans["Privacy laboratory"]["png_verified"]
         assert app.scans["Privacy laboratory"]["image_quality"]["nonopaque_selected_pixels"]==0
         assert len(app.scans["Synthetic localization"]["rows"])==32
+        backup=Path(tmp)/"backup.json";assert app.project_store.backup(backup)["count"]==1
+        recovered=projects.ProjectStore(Path(tmp)/"recovered.sqlite3")
+        assert recovered.import_backup(backup)["imported"]==1
+        assert recovered.load(recovered.list()[0]["id"])["inspections"]["Synthetic localization"]["rows"]
+        app.open_view("Project history");snap("21-research-backup-controls.png")
         assert "demo@example.invalid" not in str(app.evidence())
     print("Desktop launch, all workspaces, both laboratories, persistence and aggregate evidence: PASS")
 finally:app.destroy()

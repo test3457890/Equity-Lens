@@ -64,3 +64,58 @@ class ProjectStore:
         try:
             with self.connect() as db:db.execute("DELETE FROM snapshots WHERE id=?",(int(ident),))
         except sqlite3.Error as e:raise StoreError("Storage failed") from e
+
+    def backup(self,destination):
+        """Export a bounded, consistent aggregate-only backup to a new JSON file."""
+        import privacy_lab
+        dest=Path(destination)
+        records=[];total=0
+        with self.connect() as db:
+            db.execute("BEGIN")
+            for name,saved,mode,digest,size in db.execute("SELECT name,saved,mode,digest,length(payload) FROM snapshots ORDER BY id"):
+                total+=size
+                if size>MAX_BYTES or total>32*1024*1024 or len(records)>=500:
+                    raise ValueError("Backup size or count exceeded")
+                records.append((name,saved,mode,digest))
+            rows=db.execute("SELECT name,saved,mode,digest,payload FROM snapshots ORDER BY id").fetchall()
+            result=[]
+            for name,saved,mode,digest,payload in rows:
+                if hashlib.sha256(payload).hexdigest()!=digest:raise ValueError("Corrupt snapshot")
+                evidence=json.loads(payload)
+                if encode(evidence)!=payload or evidence["audit"]["mode"]!=mode:raise ValueError("Invalid snapshot")
+                result.append(dict(name=name,saved=saved,mode=mode,digest=digest,evidence=evidence))
+        raw=json.dumps({"format":"equity-lens-backup","schema":1,"records":result},ensure_ascii=True,allow_nan=False,separators=(",",":")).encode()
+        if len(raw)>32*1024*1024:raise ValueError("Backup exceeds size limit")
+        digest=privacy_lab.publish_new(self.path,dest,raw,lambda data:data==raw,".json")
+        return {"count":len(result),"sha256":digest}
+
+    def import_backup(self,source):
+        """Append verified snapshots from a trusted local backup; never replace existing rows."""
+        import inspection
+        p=inspection.bounded(source)
+        obj=json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(obj,dict) or obj.get("format")!="equity-lens-backup" or obj.get("schema")!=1:raise ValueError("Unsupported backup format")
+        records=obj.get("records")
+        if not isinstance(records,list) or len(records)>500:raise ValueError("Invalid backup count")
+        checked=[]
+        for rec in records:
+            if not isinstance(rec,dict) or set(rec)!={"name","saved","mode","digest","evidence"}:raise ValueError("Invalid backup record")
+            name=rec["name"];saved=rec["saved"];mode=rec["mode"]
+            if not isinstance(name,str) or not 1<=len(name)<=80 or any(ord(c)<32 for c in name):raise ValueError("Invalid name")
+            if not isinstance(saved,str) or len(saved)>40 or datetime.datetime.fromisoformat(saved).tzinfo is None:raise ValueError("Invalid timestamp")
+            payload=encode(rec["evidence"])
+            digest=hashlib.sha256(payload).hexdigest()
+            if digest!=rec["digest"] or mode!=rec["evidence"]["audit"]["mode"]:raise ValueError("Backup integrity mismatch")
+            checked.append((name,saved,mode,digest,payload))
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            existing=set(db.execute("SELECT name,saved,digest FROM snapshots"))
+            count=db.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0]
+            inserted=0
+            for name,saved,mode,digest,payload in checked:
+                key=(name,saved,digest)
+                if key in existing:continue
+                if count+inserted>=500:raise ValueError("Snapshot limit reached")
+                db.execute("INSERT INTO snapshots(name,saved,mode,digest,payload) VALUES(?,?,?,?,?)",(name,saved,mode,digest,payload))
+                inserted+=1;existing.add(key)
+        return {"imported":inserted,"skipped":len(checked)-inserted}

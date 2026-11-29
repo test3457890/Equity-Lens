@@ -40,6 +40,22 @@ def request(method,path,payload=None):
         return json.loads(raw)
     finally:conn.close()
 
+def installed_models():
+    """Explicit loopback discovery; reported digests are not independent verification."""
+    tags=request("GET","/api/tags")
+    if not isinstance(tags,dict) or not isinstance(tags.get("models"),list):raise ValueError("Invalid local model list")
+    records=[]
+    for entry in tags["models"][:100]:
+        if not isinstance(entry,dict):continue
+        name=entry.get("name")
+        if not isinstance(name,str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}",name) or "cloud" in name.lower():continue
+        digest=entry.get("digest","")
+        if not isinstance(digest,str) or not re.fullmatch(r"(?:sha256:)?[a-fA-F0-9]{64}",digest):digest=None
+        size=entry.get("size")
+        if type(size)!=int or size<0:size=None
+        records.append({"name":name,"reported_digest":digest,"size_bytes":size,"license":"Unreviewed","integrity":"Reported by local service; not independently verified"})
+    return records
+
 def ollama(data,model):
     payload=synthetic_payload(data)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}",model) or "cloud" in model.lower():raise ValueError("Choose a local installed model tag")
