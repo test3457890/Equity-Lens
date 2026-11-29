@@ -2,8 +2,6 @@
 import io
 import shutil
 import subprocess
-import tempfile
-from pathlib import Path
 import re
 import inspection
 import privacy_lab
@@ -21,13 +19,11 @@ def scan_ocr(path):
     if image.width*image.height>4_000_000:raise ValueError("OCR input exceeds pixel limit")
     buf=io.BytesIO();image.save(buf,format="PNG")
     # Only sanitized pixels via stdin. Never pass private filenames to the external executable.
-    with tempfile.TemporaryFile() as output:
-        result=subprocess.run([executable,"stdin","stdout","-l","eng","--psm","6"],input=buf.getvalue(),
-                              stdout=output,stderr=subprocess.DEVNULL,timeout=25,check=False)
-        if result.returncode!=0:raise ValueError("Local OCR failed; verify installed language data")
-        if output.tell()>1024*1024:raise ValueError("OCR output exceeds limit")
-        output.seek(0)
-        text=output.read().decode("utf-8",errors="replace")
+    result=subprocess.run([executable,"stdin","stdout","-l","eng","--psm","6"],input=buf.getvalue(),
+                          stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=25,check=False)
+    if result.returncode!=0:raise ValueError("Local OCR failed; verify installed language data")
+    if len(result.stdout)>1024*1024:raise ValueError("OCR output exceeds limit")
+    text=result.stdout.decode("utf-8",errors="replace")
     return {"mode":"local Tesseract OCR count-only privacy scan","characters":len(text),
             **summarize_text(text),"limitation":"Heuristic counts only, no raw text or regions retained. No automatic redaction or privacy guarantee. Other sensitive text may be missed."}
 
