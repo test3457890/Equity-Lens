@@ -750,4 +750,20 @@ class Studio(tk.Tk):
                 self.log("PASS   Aggregate JSON reopened and verified | SHA-256 "+digest[:12])
             except (OSError,ValueError):messagebox.showerror("Export failed","Unable to write the selected file.")
 
-if __name__=="__main__":Studio().mainloop()
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--self-check"]:
+        assert len(vehicle_lab.generate(42,"test",3))==3
+        assert sensor_research.benchmark()["frames_per_severity"]==60
+        assert privacy_lab.benchmark()["png_verified"]
+        print("Equity Lens Studio",VERSION,"packaged runtime check passed")
+    elif sys.argv[1:]==["--gui-smoke"]:
+        app=Studio()
+        def stop_when_ready():
+            if app.busy:app.after(100,stop_when_ready)
+            else:
+                if not app.data:raise RuntimeError("Startup benchmark failed")
+                app.destroy()
+        app.after(100,stop_when_ready)
+        app.mainloop()
+    else:Studio().mainloop()
