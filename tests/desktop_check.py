@@ -51,5 +51,23 @@ try:
         app.project_store.delete(ident);assert not app.project_store.list()
     app.explain_evidence();assert "Deterministic evidence explanation" in app.assistant_text
     snap("13-evidence-assistant.png")
-    print("Desktop launch, shared modes, labs, inspectors, project restoration, evidence assistant and aggregate export: PASS")
+    import vehicle_lab, privacy_lab
+    app.task("Vehicle scene benchmark",vehicle_lab.benchmark,lambda r:app.set_inspection("Vehicle perception lab",r));wait()
+    assert len(app.scans["Vehicle perception lab"]["models"])==2
+    snap("14-vehicle-perception.png")
+    app.task("Privacy verification",privacy_lab.benchmark,lambda r:app.set_inspection("Privacy laboratory",r));wait()
+    assert app.scans["Privacy laboratory"]["png_verified"];snap("15-privacy-lab.png")
+    with tempfile.TemporaryDirectory() as tmp:
+        csv=Path(tmp)/"schema.csv";csv.write_text("email,measurement\n"+"".join(f"demo@example.invalid,{i}\n" for i in range(30)),encoding="utf-8")
+        app.set_inspection("Dataset minimization",privacy_lab.schema(csv));snap("16-privacy-schema.png")
+        app.set_inspection("Dataset minimization",privacy_lab.minimize(csv,[2]));snap("17-privacy-minimization.png")
+        src=Path(tmp)/"original.png";dest=Path(tmp)/"verified.png"
+        privacy_lab.fixture_image()[0].save(src)
+        app.set_inspection("Artifact privacy",privacy_lab.image_export(src,dest,[(4,104,62,124)]));snap("18-artifact-privacy.png")
+        app.project_store=projects.ProjectStore(Path(tmp)/"lab.sqlite3")
+        ident=app.project_store.save("Synthetic lab fixture",app.evidence())
+        app.restore_project(ident);assert app.scans["Vehicle perception lab"]["manifest"]["test"]["count"]==150
+        assert app.scans["Privacy laboratory"]["png_verified"]
+        assert "demo@example.invalid" not in str(app.evidence())
+    print("Desktop launch, all workspaces, both laboratories, persistence and aggregate evidence: PASS")
 finally:app.destroy()

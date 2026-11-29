@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0-alpha
+- Added integrated synthetic vehicle scene classification laboratory with disjoint splits, model comparisons, ten conditions, confidence, abstention and aggregate metrics.
+- Added privacy laboratory, schema and count-only minimization, notebook cleaning and manually reviewed opaque PNG export with exact pixel/chunk verification and no overwrite.
+- Added synthetic known-answer tests, utility comparison, project persistence integration and desktop capture checks. No live vehicle, real-road data, OCR or automated redaction.
+
 ## 0.5.0-alpha
 - Explicitly saved local SQLite aggregate research snapshots and hash-checked restore/delete.
 - Deterministic evidence explanation and optional local Ollama synthetic-only adapter.

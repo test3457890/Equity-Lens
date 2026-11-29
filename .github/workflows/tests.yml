@@ -44,12 +44,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          git archive --format=zip --prefix=Equity-Lens-Studio-0.5.0-alpha/ -o dist/Equity-Lens-Studio-0.5.0-alpha-source.zip HEAD -- '*.py' '*.md' requirements.txt setup-windows.cmd launch-windows.cmd .gitignore web screenshots
+          git archive --format=zip --prefix=Equity-Lens-Studio-0.6.0-alpha/ -o dist/Equity-Lens-Studio-0.6.0-alpha-source.zip HEAD -- '*.py' '*.md' requirements.txt setup-windows.cmd launch-windows.cmd .gitignore web screenshots
           (cd dist && sha256sum *.zip > SHA256SUMS.txt)
-          unzip -t dist/Equity-Lens-Studio-0.5.0-alpha-source.zip
+          unzip -t dist/Equity-Lens-Studio-0.6.0-alpha-source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: equity-lens-source-0.5.0-alpha
+          name: equity-lens-source-0.6.0-alpha
           path: dist/
           if-no-files-found: error
 
