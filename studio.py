@@ -761,9 +761,8 @@ if __name__=="__main__":
         app=Studio()
         def stop_when_ready():
             if app.busy:app.after(100,stop_when_ready)
-            else:
-                if not app.data:raise RuntimeError("Startup benchmark failed")
-                app.destroy()
+            else:app.destroy()
         app.after(100,stop_when_ready)
         app.mainloop()
+        if not app.data:raise RuntimeError("Startup benchmark failed")
     else:Studio().mainloop()
