@@ -55,6 +55,13 @@ try:
     app.task("Vehicle scene benchmark",vehicle_lab.benchmark,lambda r:app.set_inspection("Vehicle perception lab",r));wait()
     assert len(app.scans["Vehicle perception lab"]["models"])==2
     snap("14-vehicle-perception.png")
+    import localization_lab
+    app.task("Synthetic localization",localization_lab.benchmark,lambda r:app.set_inspection("Synthetic localization",r));wait()
+    assert len(app.scans["Synthetic localization"]["rows"])==32
+    assert app.view=="Synthetic localization"
+    snap("19-synthetic-localization.png")
+    app.set_mode("Technical");assert app.view=="Synthetic localization";snap("20-technical-localization.png")
+    app.set_mode("Professional")
     app.task("Privacy verification",privacy_lab.benchmark,lambda r:app.set_inspection("Privacy laboratory",r));wait()
     assert app.scans["Privacy laboratory"]["png_verified"];snap("15-privacy-lab.png")
     with tempfile.TemporaryDirectory() as tmp:
@@ -68,6 +75,8 @@ try:
         ident=app.project_store.save("Synthetic lab fixture",app.evidence())
         app.restore_project(ident);assert app.scans["Vehicle perception lab"]["manifest"]["test"]["count"]==150
         assert app.scans["Privacy laboratory"]["png_verified"]
+        assert app.scans["Privacy laboratory"]["image_quality"]["nonopaque_selected_pixels"]==0
+        assert len(app.scans["Synthetic localization"]["rows"])==32
         assert "demo@example.invalid" not in str(app.evidence())
     print("Desktop launch, all workspaces, both laboratories, persistence and aggregate evidence: PASS")
 finally:app.destroy()
