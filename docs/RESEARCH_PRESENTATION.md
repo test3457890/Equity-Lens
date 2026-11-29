@@ -1,4 +1,4 @@
-# Updated research presentation (seven-slide source outline)
+# Updated research presentation (ten-slide source outline)
 
 ## 1. Equity Lens Studio
 2020 AI Scholars project to independent 2026 research workstation. Research, not deployment.
@@ -27,3 +27,7 @@ A learned convolutional classifier reached 89/90 held-out synthetic crops in a v
 
 ## 9. Privacy and sensors
 Verified opaque PNG exports and PCM WAV mute, local OCR counts and QR geometry, aggregate backup, dataset annotation and split-integrity inspection, toy sensor fusion. Original 2020 materials remain private. Physical systems, external models/datasets and real CARLA are not validated.
+
+## 10. Matched synthetic localization results
+
+Original fixed windows: mAP50 80.59%, mAP75 21.80%, 128 false positives. Learned box refinement: 99.43%, 86.51%, 24 false positives. Same 30 held-out synthetic translated scenes, 65 annotated objects, training and validation separate. [CI evidence](https://github.com/test3457890/Equity-Lens/actions/runs/46285796266). Not external road validation. Reviewed OCR regions and mouse selection are local, human-approved, and no privacy guarantee.

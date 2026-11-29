@@ -6,3 +6,5 @@
 - License selection and signed installers require owner approval and signing credentials. Keep secrets out of repository. No production or real driving certification.
 
 - Exact historical replay: [verified aggregate CI run](https://github.com/test3457890/Equity-Lens/actions/runs/46279626519/job/141398616265). Pinned public source is downloaded to runner temporary storage, checked against its Git blob identity, audited, and removed; no data artifact is produced.
+
+PRs 10 and 11 each passed Windows/macOS/Linux host-native portable builds with executable self-checks and Linux packaged GUI smoke. No installer, dual-architecture macOS validation, trusted signing or physical device validation. Base SBOM and dependency audit ran separately. Optional Linux CPU dependency audit is staged separately from base and does not cover native binary CVEs.
