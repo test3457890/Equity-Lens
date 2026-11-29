@@ -31,4 +31,4 @@ Record dataset/version/hash, split strategy, label set, seed, model/configuratio
 ## UI deliverables
 Image/simulation inspector, condition matrix, model comparison table, confusion matrix, errors gallery, timeline replay (offline), model manifest, privacy export review and evidence report. Actual screenshots only after each feature runs and passes its tests. No physical vehicle controls, camera surveillance, face recognition, license plate lookup or person tracking.
 
-Status: planned except the existing v0.4 synthetic road-symbol exercise. Build V1 through V7 as independently testable increments after foundation verification.
+Status v0.6: V1 synthetic scenes/manifests implemented; V2 synthetic crop classification and model comparisons partially implemented (no CNN/external dataset); V4 ten single-severity conditions implemented; V7 synthetic marker utility partial. V3, V5 and V6 remain planned. See [implementation status](LABORATORY_STATUS.md).

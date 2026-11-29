@@ -27,4 +27,4 @@ Traditional project tree, evidence table, selected finding inspector, before/aft
 ## Cross-lab workflow
 Vehicle lab creates licensed synthetic benchmark -> Privacy lab checks/redacts export -> Vehicle lab reruns utility evaluation -> Evidence center compares aggregate results and records source/transform hashes -> human publication review. No real-person or vehicle-identification tracking.
 
-Status: v0.4 bounded CSV heuristics, notebook structural counts, model metadata and verified aggregate export exist. The remaining phases are plans, not implemented capabilities.
+Status v0.6: P1 bounded schema and duplicate inspection implemented; P2 count-only minimization, P3 notebook metadata/output removal, P4 manual JPEG/PNG redaction/export, P5–P7 synthetic verification and utility partially implemented. OCR, auto redaction, formal anonymity mechanisms and broader leakage tests remain planned. See [implementation status](LABORATORY_STATUS.md).

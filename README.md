@@ -2,11 +2,11 @@
 
 Independent, offline-first AI research, algorithm validation, fairness auditing and educational machine learning. Inspired by a July 2020 Inspirit AI Scholars group project on criminal justice. Not affiliated with or endorsed by Inspirit AI, Ballin Electric or any other institution.
 
-Development preview v0.5.0-alpha. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
+Development preview v0.6.0-alpha. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
 
 ## Application screenshots
 
-Actual v0.4 desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. Current v0.5 captures are available in CI artifacts. These are not mockups or physical Windows/macOS validation.
+Actual v0.4 desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. Current v0.6 captures are available in CI artifacts. These are not mockups or physical Windows/macOS validation.
 
 ![Professional workspace](screenshots/01-professional-overview.png)
 
@@ -37,7 +37,9 @@ The original synthetic browser demonstration is available at [web/index.html](we
 | Fairness | Synthetic logistic regression / random forest, proxy-reduced experiment, aggregate group metrics, Wilson intervals, threshold exploration |
 | Historical audit | Retrospective analysis of existing COMPAS scores, using allowlisted fields; independent aggregate calculation and exact-source Python replay verified |
 | Learning | Six independently written Python, regression, classification, sentiment, neural-pattern and robustness labs |
-| Road-symbol lab | Abstract synthetic shapes under light, noise and occlusion transformations; not actual vehicle perception |
+| Road-symbol lab | Abstract synthetic shapes under light, noise and occlusion transformations |
+| Vehicle Perception Lab | Reproducible synthetic road scenes, annotated sign crops, logistic and neural classifier comparisons across ten conditions, confidence and abstention. No object detection or real road data. |
+| Privacy Laboratory | CSV schema and duplicate inspection, count-only numeric minimization, notebook output/metadata removal, manual opaque PNG redaction and verified new copies, synthetic leakage/utility exercises. No privacy guarantee. |
 | Privacy | Bounded CSV missingness and heuristic sensitive-header/value-pattern counts; no raw values or headers retained in results |
 | Model library | Local ONNX file hashes and basic safetensors extent checks; no model loading or inference |
 | Notebook inspector | Structural counts only; never executes imported code |
@@ -49,11 +51,14 @@ The original synthetic browser demonstration is available at [web/index.html](we
 
 In the reproducible seed-42 demonstration, the largest measured group error-rate disparity decreased from 14.9 to 4.3 percentage points compared with baseline logistic regression; accuracy decreased from 71.7% to 67.6%. These are simulated results, not evidence of improved fairness on actual cases. See [research update](docs/RESEARCH_UPDATE.md).
 
-## Foundation and lab plans
+## Foundation and laboratory implementation
+
+[Laboratory status and validation](docs/LABORATORY_STATUS.md)
+
 
 [Historical validation](docs/HISTORICAL_VALIDATION.md) · [Platform validation and distribution](docs/PLATFORM_VALIDATION.md) · [Vehicle Perception Laboratory](docs/VEHICLE_PERCEPTION_LAB_PLAN.md) · [Privacy Laboratory](docs/PRIVACY_LAB_PLAN.md)
 
-Source ZIP and checksum are produced by the successful CI package job. Download the `equity-lens-source-0.5.0-alpha` artifact from the [Actions page](https://github.com/test3457890/Equity-Lens/actions). No signed installer or official GitHub release yet. Real local Ollama model execution remains unverified.
+Source ZIP and checksum are produced by the successful CI package job. Download the `equity-lens-source-0.6.0-alpha` artifact from the [Actions page](https://github.com/test3457890/Equity-Lens/actions). No signed installer or official GitHub release yet. Real local Ollama model execution remains unverified.
 
 ## Documentation
 

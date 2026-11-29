@@ -16,3 +16,7 @@ Unified desktop, three modes, six educational labs, synthetic fairness and road-
 - Reuse common project manifests, model/dataset registry, job runner, evidence and export contracts. Extend diagnostic/cancellation and dataset/model license register before integrating heavy runtimes. Preserve the 2020 archive and no individual risk scoring or driving-control functionality.
 
 Future releases must separately validate real local models, physical operating systems, DPI/accessibility and dependency review. License and signed installers require owner decisions and credentials. No original course material redistribution, live vehicle control or real-world fairness guarantee.
+
+## v0.6 initial laboratory implementation
+
+[Status, evidence and boundaries](LABORATORY_STATUS.md). Both workspaces now have independent engines and integrate with saved sessions. Next: multiple-severity transformations, licensed external data adapters, validated model runtimes, synthetic localization, broader privacy profiles and local OCR adapter review. No road control or automatic person identification.

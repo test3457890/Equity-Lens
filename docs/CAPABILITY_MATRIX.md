@@ -1,4 +1,4 @@
-# v0.5.0-alpha capability and validation matrix
+# v0.6.0-alpha capability and validation matrix
 
 | Capability | Evidence | Boundary |
 |---|---|---|
@@ -16,3 +16,8 @@
 | Source packaging | CI ZIP and SHA-256 | Unsigned source only, not an installer or official release |
 
 v0.4 test evidence: [run 46277338230](https://github.com/test3457890/Equity-Lens/actions/runs/46277338230). An earlier successful v0.3 run is [46276878563](https://github.com/test3457890/Equity-Lens/actions/runs/46276878563). Passing tests do not establish production safety, model fairness or privacy.
+
+| Vehicle scene crop classification | Synthetic benchmarks and GUI integration tests | Ground truth crops, no localization or real imagery |
+| Privacy schema/minimization | Bounded fixture tests | Count-only; not anonymous |
+| Notebook copy / opaque PNG export | New-file, known-answer and byte/pixel checks | Source text/unselected pixels may remain private |
+| Cross-lab utility | Synthetic marker outside sign crop | Not representative of arbitrary redaction |

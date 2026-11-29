@@ -12,20 +12,25 @@ import inspection
 import perception
 import projects
 import evidence_assistant
+import vehicle_lab
+import privacy_lab
+from PIL import Image, ImageDraw, ImageTk
 
-VERSION = "0.5.0-alpha"
+VERSION = "0.6.0-alpha"
 BG, INK, NAVY = "#dbe0e5", "#202b37", "#344a60"
 LABS = ["Python foundations", "Linear regression", "Logistic regression", "Text sentiment", "Neural pattern recognition", "Neural robustness"]
 SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
+    ("VEHICLE PERCEPTION", ["Vehicle perception lab"]),
+    ("PRIVACY LAB", ["Privacy laboratory", "Dataset minimization", "Artifact privacy"]),
     ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
-    "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export"},
+    "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export", "Vehicle perception lab", "Privacy laboratory"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy"},
 }
 
 def fmt(value, unit="%"):
@@ -188,6 +193,8 @@ class Studio(tk.Tk):
         d=self.data
         if name in ("Dataset inspector","Model library","Notebook inspector","Road-symbol laboratory"):
             self.inspection_view(name);return
+        if name=="Vehicle perception lab":self.vehicle_view();return
+        if name in ("Privacy laboratory","Dataset minimization","Artifact privacy"):self.privacy_view(name);return
         if name=="Project history":self.project_view();return
         if name=="Evidence assistant":self.assistant_view();return
         if name=="2020 project archive":
@@ -301,6 +308,132 @@ class Studio(tk.Tk):
         self.open_view(name)
     def set_road(self,result):
         self.road=result;self.open_view("Road-symbol laboratory")
+
+    def vehicle_view(self):
+        self.subtitle.configure(text="Synthetic scenes | Annotated sign crops | Offline research only")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=(0,5))
+        ttk.Button(controls,text="Run scene benchmark",command=lambda:self.task("Vehicle scene benchmark",vehicle_lab.benchmark,lambda r:self.set_inspection("Vehicle perception lab",r))).pack(side="left")
+        r=self.scans.get("Vehicle perception lab")
+        if not r:
+            self.note("NOT RUN. Generates non-person synthetic scenes with disjoint train, validation and test splits; tests classification on annotated crops. Not object detection or driving.")
+            return
+        models=r["models"]
+        mv=tk.StringVar(value=models[0]["name"]);cv=tk.StringVar(value="Clean")
+        mc=ttk.Combobox(controls,textvariable=mv,values=[m["name"] for m in models],state="readonly",width=22);mc.pack(side="left",padx=5)
+        cc=ttk.Combobox(controls,textvariable=cv,values=vehicle_lab.CONDITIONS,state="readonly",width=20);cc.pack(side="left",padx=5)
+        upper=ttk.Frame(self.content,style="White.TFrame");upper.pack(fill="x")
+        view=ttk.Label(upper,background="white");view.pack(side="left",padx=(0,12),pady=5)
+        detail=ttk.Label(upper,text="",justify="left",style="White.TLabel",wraplength=380);detail.pack(side="left",anchor="n",pady=5)
+        table=self.table(("Condition","Accuracy","Macro F1","Coverage","Accepted acc."),[],[180,105,105,105,125])
+        sample=vehicle_lab.generate(r["seed"],"test",r["manifest"]["test"]["count"])[0]
+        def current():return next(m for m in models if m["name"]==mv.get())
+        def render():
+            m=current();row=next(z for z in m["conditions"] if z["condition"]==cv.get());p=row["preview"]
+            im=vehicle_lab.transform(sample,cv.get())
+            draw=ImageDraw.Draw(im);draw.rectangle(sample.box,outline=(255,220,80),width=2)
+            pic=ImageTk.PhotoImage(im.resize((288,192),Image.Resampling.NEAREST));view.configure(image=pic);view.image=pic
+            ci=row["accuracy_ci"]
+            detail.configure(text=f'FIXED SYNTHETIC TEST SCENE\n{sample.ident}\n\nGround truth: {r["preview_truth"]}\nCrop prediction: {p["prediction"]}\nModel confidence: {fmt(p["confidence"])} (not calibrated)\nDecision: {"ACCEPTED" if p["accepted"] else "ABSTAINED"}\nValidation threshold: {m["threshold"]:.2f}\n95% accuracy interval: {fmt(ci[0])} to {fmt(ci[1])}\n\nTrain / validation / test: 360 / 90 / 150')
+        def refresh(_=None):
+            table.delete(*table.get_children())
+            for z in current()["conditions"]:
+                table.insert("","end",iid=z["condition"],values=(z["condition"],fmt(z["accuracy"]),fmt(z["macro_f1"]),fmt(z["coverage"]),fmt(z["accepted_accuracy"])))
+            table.selection_set(cv.get());render()
+        def select(_=None):
+            chosen=table.selection()
+            if chosen:cv.set(chosen[0]);render()
+        def choose(_=None):
+            if table.selection()!=(cv.get(),):table.selection_set(cv.get())
+            render()
+        mc.bind("<<ComboboxSelected>>",refresh);cc.bind("<<ComboboxSelected>>",choose);table.bind("<<TreeviewSelect>>",select)
+        refresh()
+        self.note("Ground-truth boxes are supplied to classifiers. No localization, live video, physical vehicle control or safety certification.")
+
+    def privacy_view(self,name):
+        self.subtitle.configure(text="Offline privacy research | Review outputs before sharing")
+        if name=="Privacy laboratory":
+            ttk.Button(self.content,text="Run synthetic privacy verification",command=lambda:self.task("Privacy verification",privacy_lab.benchmark,lambda r:self.set_inspection(name,r))).pack(anchor="w")
+            before,after=privacy_lab.fixture_image()
+            pictures=ttk.Frame(self.content,style="White.TFrame");pictures.pack(fill="x",pady=6)
+            for caption,im in [("Before | planted test marker",before),("After | opaque selected region",after)]:
+                panel=ttk.Frame(pictures,style="White.TFrame");panel.pack(side="left",padx=(0,12))
+                ttk.Label(panel,text=caption,style="White.TLabel").pack(anchor="w")
+                pic=ImageTk.PhotoImage(im.resize((230,153)));label=ttk.Label(panel,image=pic,background="white");label.image=pic;label.pack()
+            r=self.scans.get(name)
+            if r:
+                self.table(("Fixture check","Observed result"),[("Detected planted strings",r["tp"]),("Missed planted strings",r["fn"]),("False-positive toy strings",r["fp"]),("True negative toy strings",r["tn"]),("PNG pixel/chunk verification","PASS" if r["png_verified"] else "FAIL")],[300,200],True)
+            else:self.note("NOT RUN. The before/after preview is generated, not real user data.")
+            v=self.scans.get("Vehicle perception lab")
+            if v:self.note("Cross-lab utility: "+ "; ".join(m["name"]+": "+fmt(m["privacy_accuracy_delta"]," pp")+" accuracy change" for m in v["models"])+". Marker is outside the annotated sign crop; this does not establish utility for arbitrary redaction.")
+            self.note("Eight authored toy strings and one synthetic image. No guarantee of privacy, anonymity or automatic detection.")
+            return
+        if name=="Dataset minimization":
+            buttons=ttk.Frame(self.content,style="White.TFrame");buttons.pack(fill="x")
+            ttk.Button(buttons,text="Inspect CSV schema",command=lambda:self.inspect_file(name,privacy_lab.schema,[("CSV","*.csv")])).pack(side="left",padx=(0,5))
+            ttk.Button(buttons,text="Aggregate selected numeric columns",command=self.minimize_csv).pack(side="left")
+            self.note("Select one-based column indices explicitly. Only numeric non-sensitive columns with at least 25 nonmissing values qualify. Outputs contain counts only, not row values, means or names.")
+            r=self.scans.get(name)
+            if not r:self.note("NOT RUN.");return
+            if "columns" in r:
+                self.note(f'Rows: {r["rows"]:,} | Duplicate rows beyond first: {r["duplicate_rows"]:,} | Columns: {r["column_count"]}')
+                self.table(("Column","Missing","Numeric","Text","Mixed","Sensitive header","Pattern hits"),[(c["index"],c["missing"],c["numeric"],c["text"],c["mixed_type"],c["sensitive_header"],c["pattern_hits"]) for c in r["columns"]],[65,85,80,65,75,130,100])
+            else:
+                self.note(f'Selected columns: {r["selected_columns"]} | Excluded: {r["excluded_columns"]}')
+                self.table(("Column index","Nonmissing count","Missing count"),[(c["column_index"],c["nonmissing_count"],c["missing_count"]) for c in r["counts"]],[160,200,200])
+            self.note(r["limitation"]);return
+        buttons=ttk.Frame(self.content,style="White.TFrame");buttons.pack(fill="x")
+        ttk.Button(buttons,text="Clean notebook copy",command=self.clean_notebook).pack(side="left",padx=(0,5))
+        ttk.Button(buttons,text="Verified PNG copy",command=self.clean_image).pack(side="left")
+        self.note("Notebook cleaning removes outputs and metadata but retains source. Review code and markdown for private content. PNG export re-encodes oriented RGB pixels, optionally applying explicit opaque rectangles. No OCR, QR, face or object detection; unselected pixels may be sensitive.")
+        r=self.scans.get(name)
+        if r:self.table(("Output evidence","Result"),[(k,str(v)) for k,v in r.items() if k!="limitation"],[230,440]);self.note(r["limitation"])
+        else:self.note("NOT RUN. Outputs require a new destination outside the repository. Originals are never overwritten.")
+
+    def minimize_csv(self):
+        if self.busy:return
+        source=filedialog.askopenfilename(title="Select CSV for local count-only minimization",filetypes=[("CSV","*.csv")])
+        if not source:return
+        value=simpledialog.askstring("Numeric allowlist","One-based column indices separated by commas (example: 2,4):",parent=self)
+        if value is None:return
+        try:indices=[int(x.strip()) for x in value.split(",")]
+        except ValueError:messagebox.showerror("Invalid input","Enter numeric column indices.");return
+        self.task("Count-only minimization",lambda:privacy_lab.minimize(source,indices),lambda r:self.set_inspection("Dataset minimization",r))
+
+    def artifact_destination(self,suffix):
+        dest=filedialog.asksaveasfilename(defaultextension=suffix,filetypes=[("New copy","*"+suffix)])
+        if dest and Path(dest).resolve().is_relative_to(audit.ROOT.resolve()):
+            messagebox.showerror("Choose private destination","Save transformed user inputs outside the repository.");return None
+        return dest
+
+    def clean_notebook(self):
+        if self.busy:return
+        src=filedialog.askopenfilename(filetypes=[("Notebook","*.ipynb")])
+        if not src or not messagebox.askokcancel("Review required","Remove outputs and metadata only? Source code and text may retain sensitive content. No code will be executed."):return
+        dest=self.artifact_destination(".ipynb")
+        if dest:self.task("Notebook copy verification",lambda:privacy_lab.notebook_copy(src,dest),lambda r:self.set_inspection("Artifact privacy",r))
+
+    def clean_image(self):
+        if self.busy:return
+        src=filedialog.askopenfilename(filetypes=[("JPEG or PNG",("*.jpg","*.jpeg","*.png"))])
+        if not src:return
+        try:im=privacy_lab.read_image(src)
+        except Exception:messagebox.showerror("Invalid image","Only bounded single-frame JPEG or PNG supported.");return
+        # Display a local preview and coordinate bounds. Explicit rectangle selection, no automatic identification.
+        dlg=tk.Toplevel(self);dlg.title("Local image review");dlg.transient(self);dlg.grab_set()
+        preview=im.copy();preview.thumbnail((650,430))
+        photo=ImageTk.PhotoImage(preview);label=ttk.Label(dlg,image=photo);label.image=photo;label.pack(padx=8,pady=8)
+        ttk.Label(dlg,text=f'Oriented source: {im.width} × {im.height} pixels. Enter source pixel coordinates x1,y1,x2,y2; separate rectangles by semicolons. Blank = metadata-only copy.',wraplength=620).pack(padx=8,pady=5)
+        entry=ttk.Entry(dlg,width=75);entry.pack(padx=8,pady=5)
+        def confirm():
+            try:
+                value=entry.get().strip();rects=[tuple(int(v.strip()) for v in p.split(",")) for p in value.split(";")] if value else []
+                privacy_lab.redacted(im,rects)
+            except ValueError:messagebox.showerror("Invalid rectangle","Coordinates must describe valid source pixel rectangles.",parent=dlg);return
+            if not messagebox.askokcancel("Confirm output","Apply only these rectangles and remove PNG ancillary metadata? Unselected pixels may still be sensitive.",parent=dlg):return
+            dlg.destroy();dest=self.artifact_destination(".png")
+            if dest:self.task("Verified PNG copy",lambda:privacy_lab.image_export(src,dest,rects),lambda r:self.set_inspection("Artifact privacy",r))
+        ttk.Button(dlg,text="Review and choose new output",command=confirm).pack(pady=8)
+        ttk.Button(dlg,text="Cancel",command=dlg.destroy).pack(pady=(0,8))
 
     def evidence(self):
         return {"version":VERSION,"audit":self.data,"learning":self.labs,"stability":self.stable,"inspections":self.scans,"model_records":self.model_records,"road_symbols":self.road}
