@@ -122,8 +122,14 @@ def verified_png(raw,expected):
         im.load()
         return im.mode=="RGB" and im.size==expected.size and im.tobytes()==expected.tobytes()
 
-def image_export(source,dest,rectangles):
-    im=read_image(source);clean=redacted(im,rectangles);buf=io.BytesIO();clean.save(buf,format="PNG")
+def image_fingerprint(im):
+    return hashlib.sha256(str(im.size).encode()+im.tobytes()).hexdigest()
+
+def image_export(source,dest,rectangles,expected_pixels=None):
+    im=read_image(source)
+    if expected_pixels is not None and image_fingerprint(im)!=expected_pixels:
+        raise ValueError("Source pixels changed after review; review again")
+    clean=redacted(im,rectangles);buf=io.BytesIO();clean.save(buf,format="PNG")
     digest=publish_new(source,dest,buf.getvalue(),lambda raw:verified_png(raw,clean),".png")
     return {"mode":"verified opaque PNG export","width":clean.width,"height":clean.height,"rectangles":len(rectangles),"sha256":digest,"metadata_chunks":"none beyond required PNG chunks",
             "limitation":"Manual selected regions only; no OCR, face, QR or object detection. Unselected pixels may remain sensitive."}

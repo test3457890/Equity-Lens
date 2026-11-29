@@ -95,6 +95,33 @@ try:
         src=Path(tmp)/"original.png";dest=Path(tmp)/"verified.png"
         privacy_lab.fixture_image()[0].save(src)
         app.set_inspection("Artifact privacy",privacy_lab.image_export(src,dest,[(4,104,62,124)]));snap("18-artifact-privacy.png")
+        # Actual dialog and mouse-event integration; proposal is explicitly synthetic.
+        import tkinter as tk
+        from tkinter import ttk
+        im=privacy_lab.read_image(src)
+        app.review_image(src,im,[{"kind":"synthetic fixture proposal","box":(4,104,62,124),"ocr_confidence":.9}])
+        dlg=next(w for w in app.winfo_children() if isinstance(w,tk.Toplevel))
+        dlg.geometry("+40+40");app.update()
+        entry=next(w for w in dlg.winfo_children() if isinstance(w,ttk.Entry))
+        canvas=next(w for w in dlg.winfo_children() if isinstance(w,tk.Canvas))
+        assert not entry.get()
+        def dialog_snap(name):
+            app.update();time.sleep(.15);app.update()
+            x,y=dlg.winfo_rootx(),dlg.winfo_rooty()
+            ImageGrab.grab(bbox=(x,y,x+dlg.winfo_width(),y+dlg.winfo_height())).save(out/name)
+        dialog_snap("27-ocr-proposal-review-fixture.png")
+        canvas.event_generate("<ButtonPress-1>",x=2,y=2)
+        canvas.event_generate("<ButtonRelease-1>",x=12,y=12);app.update()
+        assert entry.get()
+        choose=next(w for w in dlg.winfo_children() if isinstance(w,ttk.Button) and w.cget("text")=="Select all proposed regions")
+        choose.invoke();assert "4,104,62,124" in entry.get()
+        dialog_snap("28-ocr-selected-regions-fixture.png")
+        reviewed=Path(tmp)/"reviewed.png"
+        confirm=next(w for w in dlg.winfo_children() if isinstance(w,ttk.Button) and w.cget("text")=="Review and choose new output")
+        with patch("studio.messagebox.askokcancel",return_value=True),patch("studio.filedialog.asksaveasfilename",return_value=str(reviewed)):
+            confirm.invoke();wait()
+        assert reviewed.exists() and privacy_lab.read_image(reviewed).getpixel((5,105))==(0,0,0)
+
         app.project_store=projects.ProjectStore(Path(tmp)/"lab.sqlite3")
         ident=app.project_store.save("Synthetic lab fixture",app.evidence())
         app.restore_project(ident);assert app.scans["Vehicle perception lab"]["manifest"]["test"]["count"]==150

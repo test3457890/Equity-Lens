@@ -78,3 +78,41 @@ def test_real_ocr_optional(tmp_path):
     result=local_ocr.scan_ocr(p)
     assert result["email_ssn_credential_matches"]>=1
     assert "demo@example.invalid" not in str(result)
+
+
+def test_ocr_review_regions_without_values():
+    header="level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+    data=header+"5\t1\t1\t1\t1\t1\t5\t8\t40\t12\t94\tdemo@example.invalid\n"+"5\t1\t1\t1\t1\t2\t50\t8\t45\t12\t82\t202-555-0100\n"
+    result=local_ocr.parse_regions(data,100,30)
+    assert result==[{"kind":"email","box":(5,8,45,20),"ocr_confidence":.94},
+                    {"kind":"phone pattern","box":(50,8,95,20),"ocr_confidence":.82}]
+    assert "demo@example.invalid" not in str(result)
+    with pytest.raises(ValueError):local_ocr.parse_regions(data,80,30)
+
+
+def test_reviewed_image_source_change(tmp_path):
+    import privacy_lab
+    source=tmp_path/"source.png";dest=tmp_path/"output.png"
+    Image.new("RGB",(40,40),"white").save(source)
+    fingerprint=privacy_lab.image_fingerprint(privacy_lab.read_image(source))
+    Image.new("RGB",(40,40),"red").save(source)
+    with pytest.raises(ValueError):privacy_lab.image_export(source,dest,[(1,1,8,8)],expected_pixels=fingerprint)
+    assert not dest.exists()
+    current=privacy_lab.image_fingerprint(privacy_lab.read_image(source))
+    privacy_lab.image_export(source,dest,[(1,1,8,8)],expected_pixels=current)
+    assert privacy_lab.read_image(dest).getpixel((2,2))==(0,0,0)
+    assert privacy_lab.read_image(source).getpixel((2,2))==(255,0,0)
+
+
+def test_real_ocr_regions_optional(tmp_path):
+    if not shutil.which("tesseract"):pytest.skip("Local OCR not installed")
+    import subprocess
+    from PIL import ImageFont
+    if "eng" not in subprocess.check_output(["tesseract","--list-langs"],text=True).splitlines():pytest.skip("English data not installed")
+    try:font=ImageFont.truetype("DejaVuSans.ttf",36)
+    except OSError:pytest.skip("Synthetic fixture font unavailable")
+    image=Image.new("RGB",(800,140),"white")
+    ImageDraw.Draw(image).text((24,30),"demo@example.invalid",font=font,fill="black")
+    findings=local_ocr.scan_regions(image)
+    assert any(f["kind"]=="email" for f in findings)
+    assert "demo@example.invalid" not in str(findings)

@@ -35,3 +35,21 @@ v0.4 test evidence: [run 46277338230](https://github.com/test3457890/Equity-Lens
 | Synthetic sensor research | PR #7 fixture and desktop tests | Ideal range analogues, no CARLA |
 | Themes, rotating logs, cancellation | Desktop reliability development | Pending latest CI; three read-only benchmark types |
 | Portable packaging and SBOM/audit | Desktop reliability workflow | Pending build results, no signing or full security certification |
+
+## Release validation baseline (main 2ed08e8)
+
+Main research run 46284669723: 55 passed, 3 skipped on each of Linux, macOS and Windows; Linux virtual display GUI, historical replay and source archive jobs succeeded. PR 9 portable/security run 46284430051: three host packages and base dependency audit succeeded; no known vulnerabilities reported by that audit. SBOM artifact 15319990700. Optional dependency coverage and physical hardware remain separate. No GitHub Release or original-code license exists at this baseline.
+
+| Area | Status at baseline | Remaining |
+|---|---|---|
+| Learned detection and segmentation | Implemented on synthetic scenes (PR 9) | Refined boxes, independent external evaluation, instance segmentation, depth |
+| External traffic datasets | Partial | Authorized data, training, real held-out scores |
+| Sensor simulation | Partial | CARLA, point clouds, real replay |
+| Privacy | Partial | Reviewable regions, broader detectors, multimedia, batch |
+| Local assistant | Partial | Actual Ollama and model provenance |
+| Hardware validation | Partial | GPU, driver and memory measurements |
+| Packaging | CI verified portable builds | Native installer, signing, physical device checks, license, release |
+| Historical research | Reproduced aggregate replay in CI | Keep original classroom work private |
+| Security | Base scan passed | Optional runtimes, threat model, distribution notices |
+
+Reviewed OCR proposals and mouse selection are development changes in this branch pending CI; no actual GUI or privacy certification claim.
