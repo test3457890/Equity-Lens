@@ -21,3 +21,9 @@ Unit checks across Windows, macOS and Linux; Linux virtual desktop capture. Data
 
 ## 7. Sources and next steps
 [Full research report](RESEARCH_UPDATE.md), [data provenance](DATA_SOURCES.md), [roadmap](ROADMAP.md). Original course artifacts and collaborators' personal information remain private.
+
+## 8. Modern AI research
+A learned convolutional classifier reached 89/90 held-out synthetic crops in a verified PyTorch CPU run. Full-frame color localization is a separate heuristic baseline; calibration and abstention are reported. No real traffic-sign benchmark or safety claim.
+
+## 9. Privacy and sensors
+Verified opaque PNG exports and PCM WAV mute, local OCR counts and QR geometry, aggregate backup, dataset annotation and split-integrity inspection, toy sensor fusion. Original 2020 materials remain private. Physical systems, external models/datasets and real CARLA are not validated.
