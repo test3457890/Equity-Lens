@@ -14,6 +14,7 @@ import projects
 import evidence_assistant
 import vehicle_lab
 import localization_lab
+import advanced_vision
 import privacy_lab
 import media_privacy
 from PIL import Image, ImageDraw, ImageTk
@@ -25,14 +26,14 @@ SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
-    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization"]),
+    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research"]),
     ("PRIVACY LAB", ["Privacy laboratory", "Dataset minimization", "Artifact privacy"]),
     ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
     "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export", "Vehicle perception lab", "Privacy laboratory"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research"},
 }
 
 def fmt(value, unit="%"):
@@ -199,6 +200,7 @@ class Studio(tk.Tk):
             self.inspection_view(name);return
         if name=="Vehicle perception lab":self.vehicle_view();return
         if name=="Synthetic localization":self.localization_view();return
+        if name=="CNN research":self.cnn_view();return
         if name in ("Privacy laboratory","Dataset minimization","Artifact privacy"):self.privacy_view(name);return
         if name=="Project history":self.project_view();return
         if name=="Evidence assistant":self.assistant_view();return
@@ -353,6 +355,16 @@ class Studio(tk.Tk):
         mc.bind("<<ComboboxSelected>>",refresh);cc.bind("<<ComboboxSelected>>",choose);table.bind("<<TreeviewSelect>>",select)
         refresh()
         self.note("Ground-truth boxes are supplied to classifiers. No localization, live video, physical vehicle control or safety certification.")
+
+    def cnn_view(self):
+        name="CNN research"
+        self.subtitle.configure(text="Learned convolutional filters | Synthetic sign crops | CPU")
+        ttk.Button(self.content,text="Train and evaluate synthetic CNN",command=lambda:self.task("CNN research",advanced_vision.benchmark,lambda r:self.set_inspection(name,r))).pack(anchor="w")
+        result=self.scans.get(name)
+        if not result:self.note("NOT RUN. Trains from scratch using disjoint synthetic training, validation and test scenes. No model download.");return
+        self.note(f'Validation temperature: {result["temperature"]:.2f} | Abstention threshold: {result["threshold"]:.2f} | OOD fixture abstention: '+fmt(result["ood"]["abstention_rate"]))
+        self.table(("Condition","Accuracy","F1","Coverage","ECE","Brier","NLL"),[(x["condition"],fmt(x["accuracy"]),fmt(x["macro_f1"]),fmt(x["coverage"]),fmt(x["calibration"]["ece_10_bins"]),f'{x["calibration"]["multiclass_brier"]:.3f}',f'{x["calibration"]["nll"]:.3f}') for x in result["rows"]],[150,85,80,85,75,80,80])
+        self.note(result["limitation"])
 
     def localization_view(self):
         name="Synthetic localization"
