@@ -63,3 +63,18 @@ def test_qr_optional(tmp_path):
     im=Image.fromarray(code).resize((300,300),Image.Resampling.NEAREST)
     p=tmp_path/"qr.png";im.save(p)
     assert local_ocr.scan_qr(p)["candidate_count"]==1
+
+def test_real_ocr_optional(tmp_path):
+    if not shutil.which("tesseract"):pytest.skip("Local OCR not installed")
+    import subprocess
+    languages=subprocess.check_output(["tesseract","--list-langs"],text=True)
+    if "eng" not in languages.splitlines():pytest.skip("English data not installed")
+    from PIL import ImageFont
+    try:font=ImageFont.truetype("DejaVuSans.ttf",36)
+    except OSError:pytest.skip("Synthetic fixture font unavailable")
+    im=Image.new("RGB",(800,140),"white")
+    ImageDraw.Draw(im).text((24,30),"demo@example.invalid",font=font,fill="black")
+    p=tmp_path/"ocr.png";im.save(p)
+    result=local_ocr.scan_ocr(p)
+    assert result["email_ssn_credential_matches"]>=1
+    assert "demo@example.invalid" not in str(result)
