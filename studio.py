@@ -18,6 +18,7 @@ import advanced_vision
 import local_ocr
 import traffic_datasets
 import sensor_research
+import learned_detection
 import ui_state
 import privacy_lab
 import media_privacy
@@ -30,14 +31,14 @@ SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
-    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research", "Traffic dataset inspection", "Synthetic sensor research"]),
+    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research", "Traffic dataset inspection", "Synthetic sensor research", "Learned detection"]),
     ("PRIVACY LAB", ["Privacy laboratory", "Dataset minimization", "Artifact privacy"]),
     ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
     "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export", "Vehicle perception lab", "Privacy laboratory"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research", "Traffic dataset inspection", "Synthetic sensor research"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research", "Traffic dataset inspection", "Synthetic sensor research", "Learned detection"},
 }
 
 def fmt(value, unit="%"):
@@ -273,6 +274,7 @@ class Studio(tk.Tk):
         if name=="CNN research":self.cnn_view();return
         if name=="Traffic dataset inspection":self.traffic_dataset_view();return
         if name=="Synthetic sensor research":self.sensor_view();return
+        if name=="Learned detection":self.learned_detection_view();return
         if name in ("Privacy laboratory","Dataset minimization","Artifact privacy"):self.privacy_view(name);return
         if name=="Project history":self.project_view();return
         if name=="Evidence assistant":self.assistant_view();return
@@ -427,6 +429,25 @@ class Studio(tk.Tk):
         mc.bind("<<ComboboxSelected>>",refresh);cc.bind("<<ComboboxSelected>>",choose);table.bind("<<TreeviewSelect>>",select)
         refresh()
         self.note("Ground-truth boxes are supplied to classifiers. No localization, live video, physical vehicle control or safety certification.")
+
+    def learned_detection_view(self):
+        name="Learned detection"
+        self.subtitle.configure(text="Trainable full-frame multiclass detector | Synthetic signs, vehicles and barriers")
+        ttk.Button(self.content,text="Train and evaluate detector",command=lambda:self.task("Learned detection",lambda event:learned_detection.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
+        result=self.scans.get(name)
+        if not result:self.note("NOT RUN. Uses training windows labeled from synthetic annotations; the detector receives full RGB frames only at inference.");return
+        scene=learned_detection.generate(result["seed"],"test",30)[result["preview_index"]]
+        panels=ttk.Frame(self.content,style="White.TFrame");panels.pack(fill="x",pady=5)
+        colors=["#ff6666","#6bb5ff","#ffcf60"]
+        for label,objects in (("Ground truth",scene.objects),("Learned detections",result["preview_predictions"])):
+            im=scene.image.copy();draw=ImageDraw.Draw(im)
+            for obj in objects:
+                x1,y1,x2,y2=obj["box"];draw.rectangle((x1,y1,x2-1,y2-1),outline=colors[obj["label"]],width=2)
+            pic=ImageTk.PhotoImage(im.resize((256,192)))
+            widget=ttk.Label(panels,image=pic,text=label,compound="top",style="White.TLabel");widget.image=pic;widget.pack(side="left",padx=5)
+        self.note("Colors: red sign | blue vehicle | amber barrier. mAP50 "+fmt(result["map50"])+" | mAP75 "+fmt(result["map75"])+f' | CPU p95 {result["latency_p95_ms"]:.1f} ms')
+        self.table(("Class","Precision","Recall","F1","TP","FP","FN"),[(x["label"],fmt(x["precision"]),fmt(x["recall"]),fmt(x["f1"]),x["tp"],x["fp"],x["fn"]) for x in result["per_class"]],[120,90,90,80,70,70,70],True)
+        self.note(result["limitation"])
 
     def sensor_view(self):
         name="Synthetic sensor research"
