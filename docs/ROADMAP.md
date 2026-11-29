@@ -1,10 +1,18 @@
-# Integration roadmap
+# Research and development roadmap
 
-1. Import the complete tested desktop source, test suite and genuine synthetic-data screenshots; verify Windows, Linux and macOS separately.
-2. Reconstruct remaining 2020 educational notebooks as independent Python modules using synthetic or appropriately licensed data. Add logistic regression and robustness exercises to the same research tree.
-3. Add a privacy/data quality inspector, allowlist-based import, missingness and proxy-dependence audits, minimum-cell suppression and aggregate-only export verification.
-4. Add project records, run manifests, local model library, calibration, stability across seeds, dataset shift testing, model cards and reproducibility reports. Use AI Photo Defense's shared-workspace and verified-export patterns and Ballin Electric's test profile and evidence patterns.
-5. Add optional local research assistant (aggregate evidence only), artifact indexing, dependency integrity and a secure notebook reader. Never run untrusted notebook code automatically.
-6. Produce independently authored updated slides, research report and screenshot gallery. Verify data and permissions before publishing. No real-world model fairness guarantee or individual decision support.
+## First development milestone
+- Unified desktop app and three shared workspaces.
+- Six independent educational labs and a synthetic road-symbol robustness experiment.
+- Historical research summary, fixed-score aggregate audit, synthetic model benchmark and stability tests.
+- Bounded CSV and notebook inspection, local model metadata, verified aggregate export.
+- Actual Linux screenshot gallery, CI and research presentation outline.
 
-No release, deployment, or licensing decision is implied by these plans.
+## Next development milestones
+1. Independently validate an authorized historical dataset and document provenance, filtering, sample counts and methodological differences from the 2020 study. No training models to score actual individuals.
+2. Expand aggregate calibration, distribution shift tests and uncertainty analysis; add explicit missingness and proxy auditing.
+3. Implement project manifests and persistent local research history, data/model license register, safe model-format verification, cancellation, diagnostics and settings.
+4. Expand educational image experiments with appropriately licensed non-person test datasets; evaluate shifts and explain limitations. Do not build vehicle control or claim driving safety.
+5. Optional local assistant restricted to aggregate research summaries; isolated model integration, no untrusted notebook execution or private-data upload.
+6. Validate physical Windows/macOS desktops, accessibility and DPI, reproducible dependencies and security posture; select license, build and verify signed installers.
+
+Original group documents require rights and privacy review before public redistribution. No production readiness, real-world fairness, driving safety or licensing claim is implied.

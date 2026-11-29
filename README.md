@@ -1,42 +1,65 @@
 # Equity Lens Studio
 
-Independent AI research, algorithm validation, fairness auditing and educational machine learning. Inspired by a July 2020 Inspirit AI Scholars group project on criminal justice. Not affiliated with or endorsed by Inspirit AI or Ballin Electric.
+Independent, offline-first AI research, algorithm validation, fairness auditing and educational machine learning. Inspired by a July 2020 Inspirit AI Scholars group project on criminal justice. Not affiliated with or endorsed by Inspirit AI, Ballin Electric or any other institution.
 
-Development preview 0.3.0-alpha on the review branch. The code is in development; check the GitHub Actions results for this commit before relying on it.
+Development preview v0.4.0-alpha. Research and education only; not for operational criminal justice decisions, individual risk scores, vehicle control, or automated high-impact decisions.
 
-## Run
+## Application screenshots
 
-Python 3.12 with Tk, plus the requirements. On Windows, run setup-windows.cmd and launch-windows.cmd. On Linux install Tk via the system package manager if needed. For macOS use a Python installation with Tk support.
+Actual desktop captures from the Linux virtual-display integration test, using synthetic and fixture data. These are not mockups or physical Windows/macOS validation.
 
-    python -m venv .venv
-    # Activate the environment for your OS.
-    python -m pip install -r requirements.txt
-    python studio.py
+![Professional workspace](screenshots/01-professional-overview.png)
 
-Alternatively open [web/index.html](web/index.html) locally for the prior synthetic browser demo, or run python audit.py to regenerate it. Setup requires dependency access; application runs locally.
+[Essential](screenshots/02-essential.png) | [Technical](screenshots/03-technical.png) | [Group audit](screenshots/04-group-audit.png) | [Thresholds](screenshots/05-threshold-explorer.png) | [Stability](screenshots/06-stability.png) | [Archive](screenshots/07-archive.png)
 
-## Workspaces
+[Dataset inspector](screenshots/08-dataset-inspector.png) | [Notebook inspector](screenshots/09-notebook-inspector.png) | [Model library](screenshots/10-model-library.png) | [Road-symbol lab](screenshots/11-road-symbols.png)
 
-- Essential: overview, group audit, evidence export.
-- Professional: full research and learning tree.
-- Technical: threshold, repeatability, methodology and robustness views.
+[All screenshots and capture provenance](screenshots/) · [Screenshot verification](docs/SCREENSHOTS.md)
 
-Shared research state across modes; compact menu, navigation tree, inspection tables and event log. Six independent educational labs (Python foundations, linear regression, logistic regression, text sentiment, neural pattern recognition, neural robustness) plus synthetic aggregate fairness experiments and retrospective historical score auditing.
+## Run locally
 
-## Research documentation
+Requires Python 3.12 with Tk. On Windows run `setup-windows.cmd`, then `launch-windows.cmd`. On Linux install Tk if needed; on macOS use a Python distribution with Tk.
 
-- [2020 project history](docs/RESEARCH_HISTORY.md)
-- [Learning laboratory reconstruction](docs/LEARNING_LABS.md)
-- [Design direction](docs/DESIGN.md)
-- [Integration roadmap](docs/ROADMAP.md)
-- [Publication review](docs/PUBLICATION.md)
-- [Screenshot capture and verification](docs/SCREENSHOTS.md)
+```sh
+python -m venv .venv
+# Activate the environment for your OS.
+python -m pip install -r requirements.txt
+python studio.py
+```
 
-## Testing
+The original synthetic browser demonstration is available at [web/index.html](web/index.html). Run `python audit.py` to regenerate it. It is a secondary demonstration, not the complete desktop interface. No accounts or telemetry; dependency installation requires access to the package source.
 
-    python -m pip install pytest
-    python -m pytest -q
+## Implemented research modules
 
-For Linux virtual-display GUI checks, install Pillow, Xvfb and Tk and run the desktop check described in the screenshot guide. GitHub CI produces an artifact containing actual captures from the current build when the desktop check succeeds. Windows and macOS desktop runtime verification are separate outstanding tasks. No production release.
+| Area | Capability |
+|---|---|
+| Workspaces | Essential, Professional and Technical share research state |
+| Fairness | Synthetic logistic regression / random forest, proxy-reduced experiment, aggregate group metrics, Wilson intervals, threshold exploration |
+| Historical audit | Retrospective analysis of existing COMPAS scores, using allowlisted fields; real source dataset not yet tested |
+| Learning | Six independently written Python, regression, classification, sentiment, neural-pattern and robustness labs |
+| Road-symbol lab | Abstract synthetic shapes under light, noise and occlusion transformations; not actual vehicle perception |
+| Privacy | Bounded CSV missingness and heuristic sensitive-header/value-pattern counts; no raw values or headers retained in results |
+| Model library | Local ONNX file hashes and basic safetensors extent checks; no model loading or inference |
+| Notebook inspector | Structural counts only; never executes imported code |
+| Evidence | Session aggregate JSON written atomically, reopened and hash-verified |
 
-Research and education only. No individual risk scoring, criminal justice deployment, driving control or other automated high-impact decisions. Synthetic metrics do not establish real-world fairness. Historical results are archival, not independently reproduced. Original private worksheets, slides, names, emails and datasets are not distributed. License selection and third-party review pending.
+## Synthetic research result
+
+In the reproducible seed-42 demonstration, the largest measured group error-rate disparity decreased from 14.9 to 4.3 percentage points compared with baseline logistic regression; accuracy decreased from 71.7% to 67.6%. These are simulated results, not evidence of improved fairness on actual cases. See [research update](docs/RESEARCH_UPDATE.md).
+
+## Documentation
+
+[Historical research](docs/RESEARCH_HISTORY.md) · [Updated research report](docs/RESEARCH_UPDATE.md) · [Presentation outline](docs/RESEARCH_PRESENTATION.md) · [Learning labs](docs/LEARNING_LABS.md) · [Data sources](docs/DATA_SOURCES.md)
+
+[Design language](docs/DESIGN.md) · [Architecture](docs/ARCHITECTURE.md) · [Capability matrix](docs/CAPABILITY_MATRIX.md) · [Roadmap](docs/ROADMAP.md) · [Publication review](docs/PUBLICATION.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## Validation
+
+```sh
+python -m pip install pytest
+python -m pytest -q
+```
+
+GitHub Actions runs unit tests on Ubuntu, Windows and macOS and exercises the Linux desktop under Xvfb, including real screenshots. See the [current workflow results](https://github.com/test3457890/Equity-Lens/actions). Physical Windows/macOS GUI runtime testing, real COMPAS dataset validation, dependency audit, accessibility and signed installers remain outstanding.
+
+Original private notebooks, group presentations, student names, correspondence and datasets are not distributed. Historical results are archival, not independently reproduced. License selection and third-party review are pending; do not infer redistribution rights from public visibility.
