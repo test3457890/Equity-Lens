@@ -432,7 +432,7 @@ class Studio(tk.Tk):
         name="Synthetic sensor research"
         self.subtitle.configure(text="Offline toy range simulation | Depth / LiDAR / radar analogues | No vehicle control")
         controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
-        ttk.Button(controls,text="Run repeatable sensor benchmark",command=lambda:self.task("Synthetic sensor fusion",sensor_research.benchmark,lambda r:self.set_inspection(name,r))).pack(side="left")
+        ttk.Button(controls,text="Run repeatable sensor benchmark",command=lambda:self.task("Synthetic sensor fusion",lambda event:sensor_research.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left")
         level=tk.StringVar(value="1")
         frame=tk.StringVar(value="0")
         ttk.Label(controls,text="Severity").pack(side="left",padx=5)
@@ -486,8 +486,8 @@ class Studio(tk.Tk):
         name="CNN research"
         self.subtitle.configure(text="Learned convolutional filters | Synthetic sign crops | CPU")
         controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
-        ttk.Button(controls,text="Train NumPy CNN",command=lambda:self.task("CNN research",advanced_vision.benchmark,lambda r:self.set_inspection(name,r))).pack(side="left")
-        ttk.Button(controls,text="Train optional PyTorch CNN",command=lambda:self.task("PyTorch CNN research",lambda:advanced_vision.benchmark(backend="torch"),lambda r:self.set_inspection(name,r))).pack(side="left",padx=5)
+        ttk.Button(controls,text="Train NumPy CNN",command=lambda:self.task("CNN research",lambda event:advanced_vision.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left")
+        ttk.Button(controls,text="Train optional PyTorch CNN",command=lambda:self.task("PyTorch CNN research",lambda event:advanced_vision.benchmark(backend="torch",cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left",padx=5)
         result=self.scans.get(name)
         if not result:self.note("NOT RUN. Trains from scratch using disjoint synthetic training, validation and test scenes. No model download.");return
         self.note("Backend: "+result.get("backend","numpy"))
@@ -498,7 +498,7 @@ class Studio(tk.Tk):
     def localization_view(self):
         name="Synthetic localization"
         self.subtitle.configure(text="Full-frame synthetic sign localization | CPU only | Untrained color heuristic")
-        ttk.Button(self.content,text="Run localization and robustness sweep",command=lambda:self.task("Synthetic localization",localization_lab.benchmark,lambda r:self.set_inspection(name,r))).pack(anchor="w")
+        ttk.Button(self.content,text="Run localization and robustness sweep",command=lambda:self.task("Synthetic localization",lambda event:localization_lab.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
         controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
         condition=tk.StringVar(value="Clean");level=tk.StringVar(value="3")
         cc=ttk.Combobox(controls,textvariable=condition,values=("Clean",)+localization_lab.CONDITIONS+("Privacy redaction",),state="readonly",width=24);cc.pack(side="left")
