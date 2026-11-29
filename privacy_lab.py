@@ -133,6 +133,27 @@ def fixture_image():
     im=generate(42,"test",3)[0].image;rect=(PATCH[0],PATCH[1],PATCH[2]+1,PATCH[3]+1)
     return im,redacted(im,[rect])
 
+def image_quality(before, after, rectangles):
+    """Deterministic pixel utility and selected-region residual checks."""
+    if before.size != after.size or before.mode != "RGB" or after.mode != "RGB":
+        raise ValueError("Expected matching RGB images")
+    import numpy as np
+    a=np.asarray(before,dtype=np.int16);b=np.asarray(after,dtype=np.int16)
+    delta=a.astype(np.float64)-b
+    mse=float(np.mean(delta**2))
+    mask=np.zeros((before.height,before.width),dtype=bool)
+    for rect in rectangles:
+        if len(rect)!=4 or any(type(v)!=int for v in rect):raise ValueError("Invalid rectangle")
+        x1,y1,x2,y2=rect
+        if not 0<=x1<x2<=before.width or not 0<=y1<y2<=before.height:raise ValueError("Invalid rectangle bounds")
+        mask[y1:y2,x1:x2]=True
+    return {"rgb_mse":mse,"psnr_db":10*math.log10(255**2/mse) if mse else None,
+            "changed_pixels":int(np.count_nonzero(np.any(a!=b,axis=2))),
+            "selected_pixels":int(mask.sum()),
+            "nonopaque_selected_pixels":int(np.count_nonzero(np.any(b[mask]!=0,axis=1))),
+            "changed_unselected_pixels":int(np.count_nonzero(np.any(a[~mask]!=b[~mask],axis=1))),
+            "limitation":"Pixel metrics and black-region verification only; no claim that all sensitive information was detected."}
+
 def benchmark():
     """Measure detection on planted fake values and the synthetic image transform."""
     positives=["demo@example.invalid","123-45-6789","ghp_"+"A"*24,"sk-"+"B"*20]
@@ -140,5 +161,7 @@ def benchmark():
     pred=lambda value:any(p.search(value) for p in inspection.PATTERNS)
     tp=sum(pred(v) for v in positives);fp=sum(pred(v) for v in negatives)
     before,after=fixture_image();buf=io.BytesIO();after.save(buf,format="PNG")
-    return {"mode":"synthetic privacy verification","tp":tp,"fn":len(positives)-tp,"fp":fp,"tn":len(negatives)-fp,"png_verified":verified_png(buf.getvalue(),after),
+    from vehicle_lab import PATCH
+    quality=image_quality(before,after,[(PATCH[0],PATCH[1],PATCH[2]+1,PATCH[3]+1)])
+    return {"mode":"synthetic privacy verification","tp":tp,"fn":len(positives)-tp,"fp":fp,"tn":len(negatives)-fp,"png_verified":verified_png(buf.getvalue(),after),"image_quality":quality,
             "limitation":"Eight authored toy strings and one synthetic image only. Not a real-world detector benchmark or privacy guarantee."}
