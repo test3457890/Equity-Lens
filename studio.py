@@ -15,6 +15,7 @@ import evidence_assistant
 import vehicle_lab
 import localization_lab
 import advanced_vision
+import local_ocr
 import privacy_lab
 import media_privacy
 from PIL import Image, ImageDraw, ImageTk
@@ -359,9 +360,12 @@ class Studio(tk.Tk):
     def cnn_view(self):
         name="CNN research"
         self.subtitle.configure(text="Learned convolutional filters | Synthetic sign crops | CPU")
-        ttk.Button(self.content,text="Train and evaluate synthetic CNN",command=lambda:self.task("CNN research",advanced_vision.benchmark,lambda r:self.set_inspection(name,r))).pack(anchor="w")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
+        ttk.Button(controls,text="Train NumPy CNN",command=lambda:self.task("CNN research",advanced_vision.benchmark,lambda r:self.set_inspection(name,r))).pack(side="left")
+        ttk.Button(controls,text="Train optional PyTorch CNN",command=lambda:self.task("PyTorch CNN research",lambda:advanced_vision.benchmark(backend="torch"),lambda r:self.set_inspection(name,r))).pack(side="left",padx=5)
         result=self.scans.get(name)
         if not result:self.note("NOT RUN. Trains from scratch using disjoint synthetic training, validation and test scenes. No model download.");return
+        self.note("Backend: "+result.get("backend","numpy"))
         self.note(f'Validation temperature: {result["temperature"]:.2f} | Abstention threshold: {result["threshold"]:.2f} | OOD fixture abstention: '+fmt(result["ood"]["abstention_rate"]))
         self.table(("Condition","Accuracy","F1","Coverage","ECE","Brier","NLL"),[(x["condition"],fmt(x["accuracy"]),fmt(x["macro_f1"]),fmt(x["coverage"]),fmt(x["calibration"]["ece_10_bins"]),f'{x["calibration"]["multiclass_brier"]:.3f}',f'{x["calibration"]["nll"]:.3f}') for x in result["rows"]],[150,85,80,85,75,80,80])
         self.note(result["limitation"])
@@ -439,6 +443,10 @@ class Studio(tk.Tk):
         ttk.Button(buttons,text="Verified PNG copy",command=self.clean_image).pack(side="left")
         ttk.Button(buttons,text="Inspect PCM WAV",command=lambda:self.inspect_file(name,media_privacy.inspect_wav,[("PCM WAV","*.wav")])).pack(side="left",padx=5)
         ttk.Button(buttons,text="Mute reviewed WAV ranges",command=self.clean_audio).pack(side="left")
+        scans=ttk.Frame(self.content,style="White.TFrame");scans.pack(fill="x",pady=4)
+        ttk.Button(scans,text="Optional local OCR scan",command=lambda:self.inspect_file(name,local_ocr.scan_ocr,[("JPEG or PNG",("*.jpg","*.jpeg","*.png"))])).pack(side="left")
+        ttk.Button(scans,text="Optional QR geometry scan",command=lambda:self.inspect_file(name,local_ocr.scan_qr,[("JPEG or PNG",("*.jpg","*.jpeg","*.png"))])).pack(side="left",padx=5)
+        self.note("OCR and QR adapters require separately installed reviewed local runtimes. Counts only; no text or decoded payload retained.")
         self.note("Notebook cleaning removes outputs and metadata but retains source. Review code and markdown for private content. PNG export re-encodes oriented RGB pixels, optionally applying explicit opaque rectangles. No OCR, QR, face or object detection; unselected pixels may be sensitive.")
         r=self.scans.get(name)
         if r:self.table(("Output evidence","Result"),[(k,str(v)) for k,v in r.items() if k!="limitation"],[230,440]);self.note(r["limitation"])
