@@ -1,0 +1,23 @@
+# Updated research presentation (seven-slide source outline)
+
+## 1. Equity Lens Studio
+2020 AI Scholars project to independent 2026 research workstation. Research, not deployment.
+
+## 2. Historical research
+July 2020: 7,214 data points; group examined COMPAS and algorithmic bias. Reported logistic accuracy 65–70%, random forest 70.2%. Reported FPR 15.3% vs 33.3%, FNR 66.1% vs 35.0% for Caucasian and African-American defendants, respectively. Historical observations, not replicated.
+
+## 3. Synthetic benchmark
+Baseline logistic: 71.7% accuracy, 14.9 pp maximum error gap. Forest: 71.0%, 11.0 pp. Proxy-reduced logistic: 67.6%, 4.3 pp. Explicit accuracy/disparity trade-off; no real-world fairness inference.
+
+## 4. Application
+![Verified professional workspace](../screenshots/01-professional-overview.png)
+One shared engine, three workspaces, local research evidence and dense inspection tables.
+
+## 5. Learning and perception
+Six independent educational labs, plus synthetic road-symbol conditions. No original course code, real road imagery or autonomous driving claims.
+
+## 6. Validation and boundaries
+Unit checks across Windows, macOS and Linux; Linux virtual desktop capture. Dataset inspection, model file metadata, notebook structure and export verification tested with fixtures. Real dataset and physical GUI validation pending.
+
+## 7. Sources and next steps
+[Full research report](RESEARCH_UPDATE.md), [data provenance](DATA_SOURCES.md), [roadmap](ROADMAP.md). Original course artifacts and collaborators' personal information remain private.

@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+private-data/
+*.csv
+*.ipynb
+*.db
+*.sqlite
+exports/
