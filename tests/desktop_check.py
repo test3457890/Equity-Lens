@@ -62,6 +62,11 @@ try:
     snap("19-synthetic-localization.png")
     app.set_mode("Technical");assert app.view=="Synthetic localization";snap("20-technical-localization.png")
     app.set_mode("Professional")
+    import advanced_vision
+    app.task("CNN research",advanced_vision.benchmark,lambda r:app.set_inspection("CNN research",r));wait()
+    assert app.scans["CNN research"]["backend"]=="numpy"
+    assert len(app.scans["CNN research"]["rows"])==10
+    snap("22-cnn-research.png")
     app.task("Privacy verification",privacy_lab.benchmark,lambda r:app.set_inspection("Privacy laboratory",r));wait()
     assert app.scans["Privacy laboratory"]["png_verified"];snap("15-privacy-lab.png")
     with tempfile.TemporaryDirectory() as tmp:
