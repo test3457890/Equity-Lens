@@ -610,7 +610,8 @@ class Studio(tk.Tk):
         scans=ttk.Frame(self.content,style="White.TFrame");scans.pack(fill="x",pady=4)
         ttk.Button(scans,text="Optional local OCR scan",command=lambda:self.inspect_file(name,local_ocr.scan_ocr,[("JPEG or PNG",("*.jpg","*.jpeg","*.png"))])).pack(side="left")
         ttk.Button(scans,text="Optional QR geometry scan",command=lambda:self.inspect_file(name,local_ocr.scan_qr,[("JPEG or PNG",("*.jpg","*.jpeg","*.png"))])).pack(side="left",padx=5)
-        self.note("OCR and QR adapters require separately installed reviewed local runtimes. Counts only; no text or decoded payload retained.")
+        ttk.Button(scans,text="Review OCR redaction candidates",command=lambda:self.clean_image(True)).pack(side="left",padx=5)
+        self.note("OCR and QR adapters require separately installed reviewed local runtimes. Count scans remain available; OCR region review is transient and retains no recognized text.")
         self.note("Notebook cleaning removes outputs and metadata but retains source. Review code and markdown for private content. PNG export re-encodes oriented RGB pixels, optionally applying explicit opaque rectangles. No OCR, QR, face or object detection; unselected pixels may be sensitive.")
         r=self.scans.get(name)
         if r:self.table(("Output evidence","Result"),[(k,str(v)) for k,v in r.items() if k!="limitation"],[230,440]);self.note(r["limitation"])
@@ -653,28 +654,97 @@ class Studio(tk.Tk):
         dest=self.artifact_destination(".ipynb")
         if dest:self.task("Notebook copy verification",lambda:privacy_lab.notebook_copy(src,dest),lambda r:self.set_inspection("Artifact privacy",r))
 
-    def clean_image(self):
+    def clean_image(self,ocr=False):
         if self.busy:return
         src=filedialog.askopenfilename(filetypes=[("JPEG or PNG",("*.jpg","*.jpeg","*.png"))])
         if not src:return
         try:im=privacy_lab.read_image(src)
         except Exception:messagebox.showerror("Invalid image","Only bounded single-frame JPEG or PNG supported.");return
-        # Display a local preview and coordinate bounds. Explicit rectangle selection, no automatic identification.
+        if ocr:
+            self.task("Local OCR region proposal",lambda:local_ocr.scan_regions(im),
+                      lambda findings:self.review_image(src,im,findings))
+        else:self.review_image(src,im,[])
+
+    def review_image(self,src,im,findings):
+        # Findings and original pixels are transient, never stored in project evidence.
+        fingerprint=privacy_lab.image_fingerprint(im)
         dlg=tk.Toplevel(self);dlg.title("Local image review");dlg.transient(self);dlg.grab_set()
-        preview=im.copy();preview.thumbnail((650,430))
-        photo=ImageTk.PhotoImage(preview);label=ttk.Label(dlg,image=photo);label.image=photo;label.pack(padx=8,pady=8)
-        ttk.Label(dlg,text=f'Oriented source: {im.width} × {im.height} pixels. Enter source pixel coordinates x1,y1,x2,y2; separate rectangles by semicolons. Blank = metadata-only copy.',wraplength=620).pack(padx=8,pady=5)
-        entry=ttk.Entry(dlg,width=75);entry.pack(padx=8,pady=5)
-        def confirm():
+        preview=im.copy();preview.thumbnail((650,400))
+        pw,ph=preview.size
+        photo=ImageTk.PhotoImage(preview)
+        canvas=tk.Canvas(dlg,width=pw,height=ph,highlightthickness=0)
+        canvas.create_image(0,0,anchor="nw",image=photo);canvas.image=photo
+        canvas.pack(padx=8,pady=8)
+        ttk.Label(dlg,text=f"Oriented source: {im.width} x {im.height}. Drag to select; orange = unselected OCR proposal, red = selected. OCR confidence is not privacy confidence.",wraplength=640).pack(padx=8)
+        entry=ttk.Entry(dlg,width=82);entry.pack(padx=8,pady=5)
+        status=ttk.Label(dlg,text=f"{len(findings)} proposed regions. None selected automatically.")
+        status.pack()
+        def rects():
+            value=entry.get().strip()
+            rows=[tuple(int(v.strip()) for v in p.split(",")) for p in value.split(";")] if value else []
+            if len(rows)>500:raise ValueError("Too many rectangles")
+            for row in rows:
+                if len(row)!=4:raise ValueError("Invalid rectangle")
+                a,b,c,d=row
+                if not 0<=a<c<=im.width or not 0<=b<d<=im.height:raise ValueError("Invalid rectangle")
+            return rows
+        def draw():
+            canvas.delete("region")
+            def outline(box,color):
+                a,b,c,d=box
+                canvas.create_rectangle(a*pw/im.width,b*ph/im.height,c*pw/im.width,d*ph/im.height,
+                                        outline=color,width=2,tags="region")
+            for f in findings:outline(f["box"],"#ffad30")
             try:
-                value=entry.get().strip();rects=[tuple(int(v.strip()) for v in p.split(",")) for p in value.split(";")] if value else []
-                privacy_lab.redacted(im,rects)
-            except ValueError:messagebox.showerror("Invalid rectangle","Coordinates must describe valid source pixel rectangles.",parent=dlg);return
-            if not messagebox.askokcancel("Confirm output","Apply only these rectangles and remove PNG ancillary metadata? Unselected pixels may still be sensitive.",parent=dlg):return
+                for box in rects():outline(box,"#ff3030")
+            except ValueError:pass
+        def set_rows(rows):
+            entry.delete(0,"end")
+            entry.insert(0,";".join(",".join(map(str,r)) for r in rows));draw()
+        def add_all():
+            try:rows=rects()
+            except ValueError:return
+            rows=list(dict.fromkeys(rows+[tuple(f["box"]) for f in findings]))
+            if len(rows)>500:return
+            set_rows(rows)
+        origin=[]
+        def press(event):origin[:]=[event.x,event.y]
+        def release(event):
+            if not origin:return
+            import math
+            x,y=origin;origin.clear()
+            a=max(0,min(x,event.x));b=max(0,min(y,event.y))
+            c=min(pw,max(x,event.x));d=min(ph,max(y,event.y))
+            if c<=a or d<=b:return
+            try:rows=rects()
+            except ValueError:return
+            if len(rows)>=500:return
+            rows.append((int(a*im.width/pw),int(b*im.height/ph),
+                         math.ceil(c*im.width/pw),math.ceil(d*im.height/ph)))
+            set_rows(rows)
+        canvas.bind("<ButtonPress-1>",press);canvas.bind("<ButtonRelease-1>",release)
+        entry.bind("<KeyRelease>",lambda event:draw())
+        if findings:
+            listing=tk.Listbox(dlg,height=min(5,len(findings)),width=76,exportselection=False)
+            for f in findings:listing.insert("end",f'{f["kind"]}: OCR confidence {f["ocr_confidence"]:.0%}, {f["box"]}')
+            listing.pack(padx=8)
+            def add_selected():
+                try:rows=rects()
+                except ValueError:return
+                rows=list(dict.fromkeys(rows+[tuple(findings[i]["box"]) for i in listing.curselection()]))
+                if len(rows)<=500:set_rows(rows)
+            ttk.Button(dlg,text="Select highlighted proposal",command=add_selected).pack()
+            ttk.Button(dlg,text="Select all proposed regions",command=add_all).pack()
+        ttk.Button(dlg,text="Clear selections",command=lambda:set_rows([])).pack()
+        draw()
+        def confirm():
+            try:rows=rects()
+            except ValueError:messagebox.showerror("Invalid rectangle","Review valid source pixel rectangles.",parent=dlg);return
+            if not messagebox.askokcancel("Confirm reviewed output",f"Apply {len(rows)} selected opaque rectangles and remove PNG ancillary metadata? Unselected pixels may still be sensitive.",parent=dlg):return
             dlg.destroy();dest=self.artifact_destination(".png")
-            if dest:self.task("Verified PNG copy",lambda:privacy_lab.image_export(src,dest,rects),lambda r:self.set_inspection("Artifact privacy",r))
-        ttk.Button(dlg,text="Review and choose new output",command=confirm).pack(pady=8)
-        ttk.Button(dlg,text="Cancel",command=dlg.destroy).pack(pady=(0,8))
+            if dest:self.task("Verified PNG copy",lambda:privacy_lab.image_export(src,dest,rows,expected_pixels=fingerprint),lambda r:self.set_inspection("Artifact privacy",r))
+        ttk.Button(dlg,text="Review and choose new output",command=confirm).pack(pady=5)
+        ttk.Button(dlg,text="Cancel",command=dlg.destroy).pack(pady=(0,5))
 
     def evidence(self):
         return {"version":VERSION,"audit":self.data,"learning":self.labs,"stability":self.stable,"inspections":self.scans,"model_records":self.model_records,"road_symbols":self.road}
