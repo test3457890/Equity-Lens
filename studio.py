@@ -16,6 +16,7 @@ import vehicle_lab
 import localization_lab
 import advanced_vision
 import local_ocr
+import traffic_datasets
 import privacy_lab
 import media_privacy
 from PIL import Image, ImageDraw, ImageTk
@@ -27,14 +28,14 @@ SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
-    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research"]),
+    ("VEHICLE PERCEPTION", ["Vehicle perception lab", "Synthetic localization", "CNN research", "Traffic dataset inspection"]),
     ("PRIVACY LAB", ["Privacy laboratory", "Dataset minimization", "Artifact privacy"]),
     ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
     "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export", "Vehicle perception lab", "Privacy laboratory"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant", "Vehicle perception lab", "Privacy laboratory", "Dataset minimization", "Artifact privacy", "Synthetic localization", "CNN research", "Traffic dataset inspection"},
 }
 
 def fmt(value, unit="%"):
@@ -202,6 +203,7 @@ class Studio(tk.Tk):
         if name=="Vehicle perception lab":self.vehicle_view();return
         if name=="Synthetic localization":self.localization_view();return
         if name=="CNN research":self.cnn_view();return
+        if name=="Traffic dataset inspection":self.traffic_dataset_view();return
         if name in ("Privacy laboratory","Dataset minimization","Artifact privacy"):self.privacy_view(name);return
         if name=="Project history":self.project_view();return
         if name=="Evidence assistant":self.assistant_view();return
@@ -356,6 +358,32 @@ class Studio(tk.Tk):
         mc.bind("<<ComboboxSelected>>",refresh);cc.bind("<<ComboboxSelected>>",choose);table.bind("<<TreeviewSelect>>",select)
         refresh()
         self.note("Ground-truth boxes are supplied to classifiers. No localization, live video, physical vehicle control or safety certification.")
+
+    def traffic_dataset_view(self):
+        name="Traffic dataset inspection"
+        self.subtitle.configure(text="Authorized local GTSRB / GTSDB annotation and integrity inspection")
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
+        def gtsrb():
+            if self.busy:return
+            folder=filedialog.askdirectory(title="Choose normalized GTSRB split directory")
+            if not folder or not messagebox.askokcancel("Authorized dataset","Confirm local research rights and that this directory is suitable for private offline inspection. No data is uploaded."):return
+            self.task("GTSRB split validation",lambda:traffic_datasets.inspect_gtsrb(folder),lambda r:self.set_inspection(name,r))
+        def gtsdb():
+            if self.busy:return
+            source=filedialog.askopenfilename(title="Choose local GTSDB annotation file",filetypes=[("Annotation file",("*.txt","*.csv"))])
+            if not source or not messagebox.askokcancel("Authorized dataset","Confirm research rights and privacy review of local road imagery. Only annotation-referenced images are decoded."):return
+            self.task("GTSDB annotation validation",lambda:traffic_datasets.inspect_gtsdb(source),lambda r:self.set_inspection(name,r))
+        ttk.Button(controls,text="Inspect normalized GTSRB splits",command=gtsrb).pack(side="left")
+        ttk.Button(controls,text="Inspect GTSDB annotations",command=gtsdb).pack(side="left",padx=5)
+        self.note("No dataset downloads or redistribution. GTSRB root requires separate train, validation and test folders; train/validation track IDs must not cross.")
+        result=self.scans.get(name)
+        if not result:self.note("NOT RUN. Only authorized datasets; no external training or benchmark claims.");return
+        if "splits" in result:
+            self.note("Leakage: "+result["leakage_check"])
+            self.table(("Split","Images","Duplicates","Cross-split pixels","dHash candidates","Track overlap"),[(x["split"],x["images"],x["duplicate_pixels"],x["cross_split_duplicate_pixels"],x["cross_split_equal_dhash_candidates"],x["cross_split_track_rows"]) for x in result["splits"]],[100,85,90,120,120,100])
+        else:
+            self.table(("Metric","Result"),[(k,str(result[k])) for k in ("annotated_images","annotations","duplicate_annotations","manifest_sha256")],[220,400],True)
+        self.note(result["limitation"])
 
     def cnn_view(self):
         name="CNN research"
