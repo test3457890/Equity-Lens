@@ -25,7 +25,7 @@ def _image(root,name):
     p=_local(root,name)
     size=p.stat().st_size
     if size>MAX_IMAGE_BYTES:raise ValueError("Image size limit exceeded")
-    with Image.open(p) as im:
+    with Image.open(p,formats=["PPM"]) as im:
         if im.format!="PPM" or im.width*im.height>MAX_PIXELS:raise ValueError("Expected bounded PPM image")
         im.load()
         rgb=im.convert("RGB")

@@ -111,7 +111,7 @@ def negative_frame(index):
         d.rectangle((12+index,90,32+index,102),fill=(184,48,44))
     return im
 
-def benchmark(seed=42):
+def benchmark(seed=42,cancel=None):
     scenes = vehicle_lab.generate(seed,"test",30)
     negatives = [vehicle_lab.Scene(f"{seed}:negative:{i}",negative_frame(i),(0,0,1,1),-1) for i in range(6)]
     frames = scenes + negatives
@@ -121,6 +121,7 @@ def benchmark(seed=42):
     for condition,level in profiles:
         predictions, times = [], []
         for scene in frames:
+            if cancel is not None and cancel.is_set():raise InterruptedError('Cancelled')
             if condition == "Clean":
                 image = scene.image
             elif condition == "Privacy redaction":

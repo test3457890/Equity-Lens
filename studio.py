@@ -18,6 +18,7 @@ import advanced_vision
 import local_ocr
 import traffic_datasets
 import sensor_research
+import ui_state
 import privacy_lab
 import media_privacy
 from PIL import Image, ImageDraw, ImageTk
@@ -49,6 +50,11 @@ class Studio(tk.Tk):
         self.geometry("1280x820")
         self.minsize(960,650)
         self.configure(bg=BG)
+        self.local_state=None
+        try:self.local_state=ui_state.LocalState(Path.home()/".equity-lens")
+        except (OSError,ValueError):pass
+        self.theme_name=self.local_state.theme() if self.local_state else "Light"
+        self.palette={"surface":"white","ink":INK,"base":BG,"panel":"#f5f7f9","heading":"#cbd3db","bar":"#dce3e9"}
         self.data = self.labs = self.stable = None
         self.scans = {}
         self.model_records = []
@@ -59,6 +65,7 @@ class Studio(tk.Tk):
         self.local_model_choice = tk.StringVar(value="")
         self.tasks = queue.Queue()
         self.busy = False
+        self.cancel_event=None
         self.view = "Overview"
         self.mode = tk.StringVar(value="Professional")
         self.style = ttk.Style(self)
@@ -73,9 +80,9 @@ class Studio(tk.Tk):
         self.style.configure("White.TLabel", background="white")
         menu = tk.Menu(self)
         for title, items in [
-            ("File", [("Run synthetic benchmark",self.run_benchmark),("Open historical CSV audit",self.open_csv),("Export aggregate JSON",self.export),("Exit",self.destroy)]),
+            ("File", [("Run synthetic benchmark",self.run_benchmark),("Open historical CSV audit",self.open_csv),("Export aggregate JSON",self.export),("Exit",self.close_app)]),
             ("Tests", [("Run learning labs",self.run_labs),("Run stability tests",self.run_stability)]),
-            ("View", [(m,lambda m=m:self.set_mode(m)) for m in VISIBLE]),
+            ("View", [(m,lambda m=m:self.set_mode(m)) for m in VISIBLE]+[("Light theme",lambda:self.set_theme("Light")),("Dark theme",lambda:self.set_theme("Dark"))]),
             ("Help", [("Methodology",lambda:self.open_view("Methodology"))]),
         ]:
             sub=tk.Menu(menu,tearoff=False)
@@ -92,6 +99,7 @@ class Studio(tk.Tk):
         self.buttons=[]
         for label,cmd in [("Run benchmark",self.run_benchmark),("Open CSV audit",self.open_csv),("Run learning labs",self.run_labs),("Stability tests",self.run_stability),("Export JSON",self.export)]:
             b=ttk.Button(toolbar,text=label,command=cmd);b.pack(side="left",padx=(0,5));self.buttons.append(b)
+        self.cancel_button=ttk.Button(toolbar,text="Cancel task",command=self.cancel_active,state="disabled");self.cancel_button.pack(side="left",padx=5)
         body=ttk.Panedwindow(self,orient="horizontal");body.pack(fill="both",expand=True,padx=7,pady=(0,5))
         left=ttk.Frame(body,width=270);body.add(left,weight=0)
         right=ttk.Panedwindow(body,orient="vertical");body.add(right,weight=1)
@@ -109,9 +117,53 @@ class Studio(tk.Tk):
         bar=ttk.Frame(self,padding=(7,3));bar.pack(fill="x")
         ttk.Label(bar,textvariable=self.status).pack(side="left")
         ttk.Label(bar,text=f"RESEARCH ONLY  |  No telemetry  |  v{VERSION}").pack(side="right")
+        self.protocol("WM_DELETE_WINDOW",self.close_app)
+        self.bind("<Control-e>",lambda e:self.export())
+        self.bind("<Control-s>",lambda e:self.save_project())
+        self.bind("<Escape>",lambda e:self.cancel_active())
+        self.apply_theme()
         self.after(100,self.poll)
         self.set_mode("Professional")
         self.run_benchmark()
+
+    def apply_theme(self):
+        dark=self.theme_name=="Dark"
+        p={"surface":"#24313c","ink":"#e3ebf1","base":"#18232d","panel":"#1d2934","heading":"#344a60","bar":"#3b4d5d"} if dark else {"surface":"white","ink":INK,"base":BG,"panel":"#f5f7f9","heading":"#cbd3db","bar":"#dce3e9"}
+        self.palette=p
+        self.configure(bg=p["base"])
+        self.style.configure(".",background=p["base"],foreground=p["ink"],fieldbackground=p["surface"])
+        self.style.configure("Treeview",background=p["surface"],fieldbackground=p["surface"],foreground=p["ink"])
+        self.style.configure("Treeview.Heading",background=p["heading"],foreground=p["ink"])
+        self.style.configure("Header.TLabel",background=p["surface"],foreground=p["ink"])
+        self.style.configure("White.TFrame",background=p["surface"])
+        self.style.configure("White.TLabel",background=p["surface"],foreground=p["ink"])
+        self.style.configure("TCombobox",fieldbackground=p["surface"],foreground=p["ink"])
+        self.style.map("TCombobox",fieldbackground=[("readonly",p["surface"])],foreground=[("readonly",p["ink"])])
+        self.style.map("TButton",background=[("active",p["heading"])],foreground=[("disabled","#89939c")])
+        self.logbox.configure(bg=p["panel"],fg=p["ink"])
+
+    def set_theme(self,theme):
+        if theme not in ui_state.THEMES:return
+        self.theme_name=theme
+        self.apply_theme()
+        self.open_view(self.view)
+        if self.local_state:
+            try:self.local_state.save_theme(theme)
+            except (OSError,ValueError):self.log("FAIL   Local theme preference not saved")
+        self.log("UI   Theme changed")
+
+    def close_app(self):
+        if self.busy:
+            messagebox.showinfo("Research task active","Wait for the active task to finish or cancel it if supported. This prevents interruption of verified exports.")
+            return
+        self.destroy()
+
+    def cancel_active(self):
+        if self.cancel_event is not None:
+            self.cancel_event.set()
+            self.cancel_button.configure(state="disabled")
+            self.status.set("CANCEL REQUESTED | waiting for safe checkpoint")
+            self.log("CANCEL   Requested at next safe checkpoint")
 
     def set_mode(self,mode):
         self.mode.set(mode)
@@ -130,14 +182,24 @@ class Studio(tk.Tk):
     def log(self,msg):
         line=f'{datetime.datetime.now().strftime("%H:%M:%S")}  {msg}'
         self.logbox.configure(state="normal");self.logbox.insert("end",line+"\n");self.logbox.see("end");self.logbox.configure(state="disabled")
+        if self.local_state:
+            event,_,message=msg.partition(" ")
+            try:self.local_state.record(event,message.strip())
+            except (OSError,ValueError):pass
 
-    def task(self,name,fn,done):
+    def task(self,name,fn,done,cancellable=False):
         if self.busy:return
         self.busy=True;self.status.set("RUNNING | "+name)
+        self.cancel_event=threading.Event() if cancellable else None
+        event=self.cancel_event
+        self.cancel_button.configure(state="normal" if event is not None else "disabled")
         for b in self.buttons:b.configure(state="disabled")
         self.log("START  "+name)
         def worker():
-            try:self.tasks.put((name,done,fn(),None))
+            try:
+                result=fn(event) if event is not None else fn()
+                self.tasks.put((name,done,result,"Cancelled" if event is not None and event.is_set() else None))
+            except InterruptedError:self.tasks.put((name,done,None,"Cancelled"))
             except Exception as e:self.tasks.put((name,done,None,type(e).__name__))
         threading.Thread(target=worker,daemon=True).start()
 
@@ -145,8 +207,13 @@ class Studio(tk.Tk):
         try:
             name,done,result,error=self.tasks.get_nowait()
             self.busy=False
+            if self.cancel_event is not None and self.cancel_event.is_set():error="Cancelled"
+            self.cancel_event=None
+            self.cancel_button.configure(state="disabled")
             for b in self.buttons:b.configure(state="normal")
-            if error:
+            if error=="Cancelled":
+                self.status.set("READY | research task cancelled");self.log("CANCEL   Research results discarded")
+            elif error:
                 self.status.set("FAILED | "+name);self.log("FAIL   "+name+" ("+error+")")
                 messagebox.showerror("Research task failed","Verify input and schema. No rows were exported.")
             else:
@@ -238,15 +305,15 @@ class Studio(tk.Tk):
             left=ttk.LabelFrame(lower,text=" Selected model / aggregate evidence ",padding=8);left.pack(side="left",fill="both",expand=True,padx=(0,5))
             right=ttk.LabelFrame(lower,text=" Equalized-odds gap / lower is smaller ",padding=8);right.pack(side="left",fill="both",expand=True,padx=(5,0))
             details=ttk.Label(left,text="",justify="left");details.pack(anchor="w")
-            canvas=tk.Canvas(right,bg="#f5f7f9",height=132,highlightthickness=0);canvas.pack(fill="both",expand=True)
+            canvas=tk.Canvas(right,bg=self.palette["panel"],height=132,highlightthickness=0);canvas.pack(fill="both",expand=True)
             def redraw(_=None):
                 canvas.delete("all");w=max(200,canvas.winfo_width());limit=max(.20,max((m["eo_gap"] or 0) for m in d["models"]));usable=max(65,w-190)
                 for i,m in enumerate(d["models"]):
                     value=m["eo_gap"];y=12+i*34
-                    canvas.create_text(6,y+10,text=(["Logistic","Forest","Reduced"][i] if d["mode"]=="synthetic" else "COMPAS"),anchor="w",fill=INK)
-                    canvas.create_rectangle(100,y,100+usable,y+19,fill="#dce3e9",outline="")
+                    canvas.create_text(6,y+10,text=(["Logistic","Forest","Reduced"][i] if d["mode"]=="synthetic" else "COMPAS"),anchor="w",fill=self.palette["ink"])
+                    canvas.create_rectangle(100,y,100+usable,y+19,fill=self.palette["bar"],outline="")
                     if value is not None:canvas.create_rectangle(100,y,100+usable*value/limit,y+19,fill=NAVY,outline="")
-                    canvas.create_text(w-5,y+10,text=fmt(value," pp"),anchor="e",fill=INK)
+                    canvas.create_text(w-5,y+10,text=fmt(value," pp"),anchor="e",fill=self.palette["ink"])
             def inspect(_=None):
                 sel=t.selection();row=t.item(sel[0],"values") if sel else ()
                 m=next((m for m in d["models"] if row and m["name"]==row[0]),d["models"][0]);o=m["overall"]
@@ -334,7 +401,7 @@ class Studio(tk.Tk):
         mc=ttk.Combobox(controls,textvariable=mv,values=[m["name"] for m in models],state="readonly",width=22);mc.pack(side="left",padx=5)
         cc=ttk.Combobox(controls,textvariable=cv,values=vehicle_lab.CONDITIONS,state="readonly",width=20);cc.pack(side="left",padx=5)
         upper=ttk.Frame(self.content,style="White.TFrame");upper.pack(fill="x")
-        view=ttk.Label(upper,background="white");view.pack(side="left",padx=(0,12),pady=5)
+        view=ttk.Label(upper,background=self.palette["surface"]);view.pack(side="left",padx=(0,12),pady=5)
         detail=ttk.Label(upper,text="",justify="left",style="White.TLabel",wraplength=380);detail.pack(side="left",anchor="n",pady=5)
         table=self.table(("Condition","Accuracy","Macro F1","Coverage","Accepted acc."),[],[180,105,105,105,125])
         sample=vehicle_lab.generate(r["seed"],"test",r["manifest"]["test"]["count"])[0]
@@ -365,7 +432,7 @@ class Studio(tk.Tk):
         name="Synthetic sensor research"
         self.subtitle.configure(text="Offline toy range simulation | Depth / LiDAR / radar analogues | No vehicle control")
         controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
-        ttk.Button(controls,text="Run repeatable sensor benchmark",command=lambda:self.task("Synthetic sensor fusion",sensor_research.benchmark,lambda r:self.set_inspection(name,r))).pack(side="left")
+        ttk.Button(controls,text="Run repeatable sensor benchmark",command=lambda:self.task("Synthetic sensor fusion",lambda event:sensor_research.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left")
         level=tk.StringVar(value="1")
         frame=tk.StringVar(value="0")
         ttk.Label(controls,text="Severity").pack(side="left",padx=5)
@@ -419,8 +486,8 @@ class Studio(tk.Tk):
         name="CNN research"
         self.subtitle.configure(text="Learned convolutional filters | Synthetic sign crops | CPU")
         controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x")
-        ttk.Button(controls,text="Train NumPy CNN",command=lambda:self.task("CNN research",advanced_vision.benchmark,lambda r:self.set_inspection(name,r))).pack(side="left")
-        ttk.Button(controls,text="Train optional PyTorch CNN",command=lambda:self.task("PyTorch CNN research",lambda:advanced_vision.benchmark(backend="torch"),lambda r:self.set_inspection(name,r))).pack(side="left",padx=5)
+        ttk.Button(controls,text="Train NumPy CNN",command=lambda:self.task("CNN research",lambda event:advanced_vision.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left")
+        ttk.Button(controls,text="Train optional PyTorch CNN",command=lambda:self.task("PyTorch CNN research",lambda event:advanced_vision.benchmark(backend="torch",cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(side="left",padx=5)
         result=self.scans.get(name)
         if not result:self.note("NOT RUN. Trains from scratch using disjoint synthetic training, validation and test scenes. No model download.");return
         self.note("Backend: "+result.get("backend","numpy"))
@@ -431,15 +498,15 @@ class Studio(tk.Tk):
     def localization_view(self):
         name="Synthetic localization"
         self.subtitle.configure(text="Full-frame synthetic sign localization | CPU only | Untrained color heuristic")
-        ttk.Button(self.content,text="Run localization and robustness sweep",command=lambda:self.task("Synthetic localization",localization_lab.benchmark,lambda r:self.set_inspection(name,r))).pack(anchor="w")
+        ttk.Button(self.content,text="Run localization and robustness sweep",command=lambda:self.task("Synthetic localization",lambda event:localization_lab.benchmark(cancel=event),lambda r:self.set_inspection(name,r),cancellable=True)).pack(anchor="w")
         controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
         condition=tk.StringVar(value="Clean");level=tk.StringVar(value="3")
         cc=ttk.Combobox(controls,textvariable=condition,values=("Clean",)+localization_lab.CONDITIONS+("Privacy redaction",),state="readonly",width=24);cc.pack(side="left")
         lc=ttk.Combobox(controls,textvariable=level,values=("1","2","3"),state="readonly",width=4);lc.pack(side="left",padx=6)
         ttk.Label(controls,text="Severity (ignored for clean/redaction)",style="White.TLabel").pack(side="left")
         panel=ttk.Frame(self.content,style="White.TFrame");panel.pack(fill="x")
-        left=ttk.Label(panel,background="white");left.pack(side="left",padx=4)
-        right=ttk.Label(panel,background="white");right.pack(side="left",padx=4)
+        left=ttk.Label(panel,background=self.palette["surface"]);left.pack(side="left",padx=4)
+        right=ttk.Label(panel,background=self.palette["surface"]);right.pack(side="left",padx=4)
         scene=vehicle_lab.generate(42,"test",30)[0]
         def preview(_=None):
             selected=condition.get()
@@ -466,7 +533,7 @@ class Studio(tk.Tk):
             for caption,im in [("Before | planted test marker",before),("After | opaque selected region",after)]:
                 panel=ttk.Frame(pictures,style="White.TFrame");panel.pack(side="left",padx=(0,12))
                 ttk.Label(panel,text=caption,style="White.TLabel").pack(anchor="w")
-                pic=ImageTk.PhotoImage(im.resize((230,153)));label=ttk.Label(panel,image=pic,background="white");label.image=pic;label.pack()
+                pic=ImageTk.PhotoImage(im.resize((230,153)));label=ttk.Label(panel,image=pic,background=self.palette["surface"]);label.image=pic;label.pack()
             r=self.scans.get(name)
             if r:
                 self.table(("Fixture check","Observed result"),[("Detected planted strings",r["tp"]),("Missed planted strings",r["fn"]),("False-positive toy strings",r["fp"]),("True negative toy strings",r["tn"]),("PNG pixel/chunk verification","PASS" if r["png_verified"] else "FAIL")],[300,200],True)
@@ -640,7 +707,7 @@ class Studio(tk.Tk):
         if self.local_models:
             self.table(("Local tag","Service-reported digest","License"),[(m["name"],m["reported_digest"] or "Unavailable",m["license"]) for m in self.local_models],[160,350,100],True)
             self.note("Digest reported by the service, not independently verified. Review model license and local service configuration before use.")
-        box=tk.Text(self.content,wrap="word",bg="#f5f7f9",fg=INK,height=16,font=("Segoe UI",10))
+        box=tk.Text(self.content,wrap="word",bg=self.palette["panel"],fg=self.palette["ink"],height=16,font=("Segoe UI",10))
         box.pack(fill="both",expand=True,pady=8)
         box.insert("1.0",self.assistant_text or "No explanation yet. Run a benchmark first.")
         box.configure(state="disabled")
@@ -683,4 +750,19 @@ class Studio(tk.Tk):
                 self.log("PASS   Aggregate JSON reopened and verified | SHA-256 "+digest[:12])
             except (OSError,ValueError):messagebox.showerror("Export failed","Unable to write the selected file.")
 
-if __name__=="__main__":Studio().mainloop()
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--self-check"]:
+        assert len(vehicle_lab.generate(42,"test",3))==3
+        assert sensor_research.benchmark()["frames_per_severity"]==60
+        assert privacy_lab.benchmark()["png_verified"]
+        print("Equity Lens Studio",VERSION,"packaged runtime check passed")
+    elif sys.argv[1:]==["--gui-smoke"]:
+        app=Studio()
+        def stop_when_ready():
+            if app.busy:app.after(100,stop_when_ready)
+            else:app.destroy()
+        app.after(100,stop_when_ready)
+        app.mainloop()
+        if not app.data:raise RuntimeError("Startup benchmark failed")
+    else:Studio().mainloop()

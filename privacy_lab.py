@@ -94,7 +94,7 @@ def publish_new(source,destination,payload,verify,suffix):
 
 def read_image(path):
     p=inspection.bounded(path)
-    with Image.open(p) as im:
+    with Image.open(p,formats=["JPEG","PNG"]) as im:
         if im.format not in {"JPEG","PNG"} or im.width*im.height>MAX_IMAGE_PIXELS or getattr(im,"n_frames",1)!=1:raise ValueError("Only bounded single-frame JPEG/PNG supported")
         return ImageOps.exif_transpose(im).convert("RGB").copy()
 
