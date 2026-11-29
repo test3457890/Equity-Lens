@@ -51,3 +51,20 @@ def test_sweep_aggregate_and_timing():
         assert 0 <= row["latency_p50_ms"] <= row["latency_p95_ms"]
         assert row["throughput_fps"] > 0
     json.dumps(result,allow_nan=False)
+
+def test_privacy_pixel_checks():
+    import privacy_lab
+    before=Image.new("RGB",(5,5),(255,255,255))
+    rect=(1,1,3,3)
+    after=privacy_lab.redacted(before,[rect])
+    q=privacy_lab.image_quality(before,after,[rect])
+    assert q["changed_pixels"] == q["selected_pixels"] == 4
+    assert q["changed_unselected_pixels"] == q["nonopaque_selected_pixels"] == 0
+    assert q["rgb_mse"] == pytest.approx(255**2*4/25)
+    assert q["psnr_db"] > 0
+    after.putpixel((1,1),(1,0,0))
+    after.putpixel((0,0),(0,0,0))
+    q=privacy_lab.image_quality(before,after,[rect])
+    assert q["nonopaque_selected_pixels"] == q["changed_unselected_pixels"] == 1
+    assert privacy_lab.image_quality(before,before,[])["psnr_db"] is None
+    assert privacy_lab.benchmark()["image_quality"]["nonopaque_selected_pixels"] == 0
