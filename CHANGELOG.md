@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased v0.7 development increments
+- Merged PRs #4–#7: synthetic full-frame localization and environmental sweeps; privacy quality measurements; project backup/import; local model discovery; verified PCM WAV muting; trained CNN and optional PyTorch, Tesseract and OpenCV; local traffic dataset inspection; toy sensor fusion.
+- PR #6 actual optional Linux CPU run: seven tests passed; PyTorch synthetic crop benchmark 89/90 correct. PR #7: 46 passed and three optional skips per standard OS, all seven optional tests and desktop checks passed.
+- Desktop reliability branch adds themes, bounded diagnostic logs, cooperative cancellation, portable package and dependency-audit/SBOM workflows. Verification pending at time of writing; not an official release.
+
 ## 0.6.0-alpha
 - Added integrated synthetic vehicle scene classification laboratory with disjoint splits, model comparisons, ten conditions, confidence, abstention and aggregate metrics.
 - Added privacy laboratory, schema and count-only minimization, notebook cleaning and manually reviewed opaque PNG export with exact pixel/chunk verification and no overwrite.
