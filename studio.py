@@ -4,26 +4,28 @@ import queue
 import threading
 import datetime
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 import audit
 import learning
 import inspection
 import perception
+import projects
+import evidence_assistant
 
-VERSION = "0.4.0-alpha"
+VERSION = "0.5.0-alpha"
 BG, INK, NAVY = "#dbe0e5", "#202b37", "#344a60"
 LABS = ["Python foundations", "Linear regression", "Logistic regression", "Text sentiment", "Neural pattern recognition", "Neural robustness"]
 SECTIONS = [
     ("VALIDATION", ["Overview", "Group audit", "Threshold explorer", "Stability tests"]),
     ("LEARNING LABS", LABS),
     ("INSPECTION", ["Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"]),
-    ("RESEARCH RECORDS", ["2020 project archive", "Methodology", "Evidence export"]),
+    ("RESEARCH RECORDS", ["Project history", "Evidence assistant", "2020 project archive", "Methodology", "Evidence export"]),
 ]
 VISIBLE = {
-    "Essential": {"Overview", "Group audit", "Dataset inspector", "Evidence export"},
+    "Essential": {"Overview", "Group audit", "Dataset inspector", "Project history", "Evidence assistant", "Evidence export"},
     "Professional": {name for _, names in SECTIONS for name in names},
-    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory"},
+    "Technical": {"Overview", "Group audit", "Threshold explorer", "Stability tests", "Methodology", "Evidence export", "Neural robustness", "Dataset inspector", "Model library", "Notebook inspector", "Road-symbol laboratory", "Project history", "Evidence assistant"},
 }
 
 def fmt(value, unit="%"):
@@ -40,6 +42,8 @@ class Studio(tk.Tk):
         self.scans = {}
         self.model_records = []
         self.road = None
+        self.project_store = projects.ProjectStore(Path.home()/".equity-lens"/"projects.sqlite3")
+        self.assistant_text = None
         self.tasks = queue.Queue()
         self.busy = False
         self.view = "Overview"
@@ -184,6 +188,8 @@ class Studio(tk.Tk):
         d=self.data
         if name in ("Dataset inspector","Model library","Notebook inspector","Road-symbol laboratory"):
             self.inspection_view(name);return
+        if name=="Project history":self.project_view();return
+        if name=="Evidence assistant":self.assistant_view();return
         if name=="2020 project archive":
             self.note("Inspirit AI Scholars | July 2020 | Criminal Justice group project. Original notebooks and presentations remain private; the educational modules are independent reconstructions.")
             self.table(("Historical reported metric","Value"),[("Dataset","7,214 records"),("Logistic regression accuracy","65–70%"),("Random forest accuracy","70.2%"),("White defendants FPR","15.3%"),("Black defendants FPR","33.3%"),("White defendants FNR","66.1%"),("Black defendants FNR","35.0%")],[300,180])
@@ -296,13 +302,82 @@ class Studio(tk.Tk):
     def set_road(self,result):
         self.road=result;self.open_view("Road-symbol laboratory")
 
+    def evidence(self):
+        return {"version":VERSION,"audit":self.data,"learning":self.labs,"stability":self.stable,"inspections":self.scans,"model_records":self.model_records,"road_symbols":self.road}
+
+    def project_view(self):
+        self.note("Save named local research snapshots. SQLite retains aggregate evidence only; it is not encrypted and is not a secure deletion system. No automatic cloud sync.")
+        ttk.Button(self.content,text="Save current snapshot",command=self.save_project).pack(anchor="w",pady=4)
+        try:
+            rows=self.project_store.list()
+        except (OSError,ValueError,projects.StoreError):
+            self.note("Project database unavailable or invalid.");return
+        table=self.table(("ID","Project","UTC saved","Mode","Integrity SHA-256"),[(x["id"],x["name"],x["saved"],x["mode"],x["digest"][:16]) for x in rows],[70,210,205,110,155])
+        def load():
+            sel=table.selection()
+            if sel and not self.busy:
+                if messagebox.askokcancel("Restore snapshot","Replace current in-memory results with the saved aggregate snapshot?"):
+                    self.restore_project(int(table.item(sel[0],"values")[0]))
+        def remove():
+            sel=table.selection()
+            if sel and not self.busy and messagebox.askokcancel("Delete snapshot","Remove the selected local snapshot? This is not secure erasure."):
+                try:self.project_store.delete(int(table.item(sel[0],"values")[0]));self.show("Project history")
+                except (OSError,ValueError,projects.StoreError):messagebox.showerror("Delete failed","Unable to remove the selected snapshot.")
+        ttk.Button(self.content,text="Restore selected",command=load).pack(side="left",padx=4)
+        ttk.Button(self.content,text="Delete selected",command=remove).pack(side="left",padx=4)
+
+    def save_project(self):
+        if self.busy or not self.data:return
+        if self.data["mode"]=="historical" and not messagebox.askokcancel("Save aggregate historical evidence","Save only aggregate historical metrics to the local unencrypted database? Do not share it without review."):return
+        name=simpledialog.askstring("Save research snapshot","Project name (avoid personal information):",parent=self)
+        if name is None:return
+        try:
+            self.project_store.save(name,self.evidence())
+            self.log("PASS   Research snapshot saved locally");self.open_view("Project history")
+        except (OSError,ValueError,projects.StoreError):messagebox.showerror("Save failed","Invalid name, evidence, or storage location.")
+
+    def restore_project(self,ident):
+        if self.busy:return
+        try:
+            d=self.project_store.load(ident)
+            self.data=d["audit"];self.labs=d["learning"];self.stable=d["stability"];self.scans=d["inspections"];self.model_records=d["model_records"];self.road=d["road_symbols"]
+            self.assistant_text=None;self.open_view("Overview");self.log("PASS   Saved aggregate snapshot restored")
+        except (OSError,ValueError,projects.StoreError):messagebox.showerror("Restore failed","Snapshot missing, corrupt, or incompatible.")
+
+    def assistant_view(self):
+        self.note("Offline evidence explainer uses deterministic calculations, not a language model. Optional Ollama interpretation is limited to the numeric synthetic benchmark and requires an installed local model.")
+        ttk.Button(self.content,text="Explain current evidence",command=self.explain_evidence).pack(anchor="w",pady=4)
+        ttk.Button(self.content,text="Optional local Ollama explanation",command=self.ask_ollama).pack(anchor="w",pady=4)
+        box=tk.Text(self.content,wrap="word",bg="#f5f7f9",fg=INK,height=16,font=("Segoe UI",10))
+        box.pack(fill="both",expand=True,pady=8)
+        box.insert("1.0",self.assistant_text or "No explanation yet. Run a benchmark first.")
+        box.configure(state="disabled")
+
+    def explain_evidence(self):
+        if self.busy or not self.data:return
+        self.assistant_text=evidence_assistant.explain(self.data)
+        self.open_view("Evidence assistant")
+
+    def ask_ollama(self):
+        if self.busy or not self.data:return
+        if self.data["mode"]!="synthetic":messagebox.showinfo("Unavailable","Model interpretation is limited to synthetic aggregate metrics.");return
+        model=simpledialog.askstring("Local model","Installed local Ollama model tag (example: llama3.2:3b). No model is downloaded.",parent=self)
+        if not model:return
+        if not messagebox.askokcancel("Local service","Send only synthetic numeric benchmark metrics to the local Ollama service at 127.0.0.1:11434? Confirm the model and service are offline and locally configured."):return
+        data=self.data
+        self.task("Optional local model explanation",lambda:evidence_assistant.ollama(data,model),self.set_explanation)
+
+    def set_explanation(self,text):
+        self.assistant_text=text;self.open_view("Evidence assistant")
+
     def export(self):
         if self.busy:return
         if not self.data:messagebox.showinfo("No evidence","Run an audit first.");return
         path=filedialog.asksaveasfilename(defaultextension=".json",filetypes=[("JSON","*.json")],initialfile="equity-lens-evidence.json")
         if path:
             try:
-                digest=inspection.write_evidence(path,{"version":VERSION,"audit":self.data,"learning":self.labs,"stability":self.stable,"inspections":self.scans,"model_records":self.model_records,"road_symbols":self.road})
+                if self.data["mode"]=="historical" and Path(path).resolve().is_relative_to(audit.ROOT.resolve()):raise ValueError("Historical evidence must be saved outside repository")
+                digest=inspection.write_evidence(path,self.evidence())
                 self.log("PASS   Aggregate JSON reopened and verified | SHA-256 "+digest[:12])
             except (OSError,ValueError):messagebox.showerror("Export failed","Unable to write the selected file.")
 
