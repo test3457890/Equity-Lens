@@ -478,7 +478,10 @@ class Studio(tk.Tk):
 
     def project_view(self):
         self.note("Save named local research snapshots. SQLite retains aggregate evidence only; it is not encrypted and is not a secure deletion system. No automatic cloud sync.")
-        ttk.Button(self.content,text="Save current snapshot",command=self.save_project).pack(anchor="w",pady=4)
+        controls=ttk.Frame(self.content,style="White.TFrame");controls.pack(fill="x",pady=4)
+        ttk.Button(controls,text="Save current snapshot",command=self.save_project).pack(side="left",padx=4)
+        ttk.Button(controls,text="Backup snapshots",command=self.backup_projects).pack(side="left",padx=4)
+        ttk.Button(controls,text="Import trusted backup",command=self.import_projects).pack(side="left",padx=4)
         try:
             rows=self.project_store.list()
         except (OSError,ValueError,projects.StoreError):
@@ -496,6 +499,21 @@ class Studio(tk.Tk):
                 except (OSError,ValueError,projects.StoreError):messagebox.showerror("Delete failed","Unable to remove the selected snapshot.")
         ttk.Button(self.content,text="Restore selected",command=load).pack(side="left",padx=4)
         ttk.Button(self.content,text="Delete selected",command=remove).pack(side="left",padx=4)
+
+    def backup_projects(self):
+        if self.busy:return
+        if not messagebox.askokcancel("Private backup","Back up all saved aggregate snapshots and project names to a new unencrypted local JSON file? Keep it private."):return
+        dest=self.artifact_destination(".json")
+        if dest:self.task("Research backup",lambda:self.project_store.backup(dest),lambda r:self.log("BACKUP | "+str(r["count"])+" snapshots | SHA-256 "+r["sha256"][:12]))
+
+    def import_projects(self):
+        if self.busy:return
+        source=filedialog.askopenfilename(filetypes=[("Trusted Studio backup","*.json")])
+        if not source or not messagebox.askokcancel("Import backup","Only import a backup you created and trust. Checksums detect corruption, not malicious modification. Existing records will not be replaced."):return
+        def done(r):
+            self.log("RECOVERY | "+str(r["imported"])+" imported | "+str(r["skipped"])+" duplicates skipped")
+            self.open_view("Project history")
+        self.task("Research backup import",lambda:self.project_store.import_backup(source),done)
 
     def save_project(self):
         if self.busy or not self.data:return
