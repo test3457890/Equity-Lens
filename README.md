@@ -29,6 +29,19 @@ python studio.py
 
 The original synthetic browser demonstration is available at [web/index.html](web/index.html). Run `python audit.py` to regenerate it. It is a secondary demonstration, not the complete desktop interface. No accounts or telemetry; dependency installation requires access to the package source.
 
+## Update a Windows source checkout
+
+For a Windows Git checkout, close Equity Lens before applying an update. Run `setup-windows.cmd` again if the Python dependencies changed, then use `launch-windows.cmd`. Keep your local virtual environment and project exports in place.
+
+From a Git clone, check the official `main` branch or apply a fast-forward update with these commands.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/update-source.ps1
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File scripts/update-source.ps1 -Apply
+```
+
+For a previously downloaded ZIP, use a fresh source copy and keep your local exports and configuration separately.
+
 ## Implemented research modules
 
 | Area | Capability |
