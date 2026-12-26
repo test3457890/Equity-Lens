@@ -24,11 +24,11 @@
 
 - Branch: `feat/synthetic-evaluation-template-and-claim-guard`
 - Baseline `main` SHA: `c3880dd76cd78aaa32bf6a6c194f454a14b44224`
-- Feature commit SHA: pending commit.
+- Feature commit SHA: `b7caf4246c6ebf9d8f5bf3867735e8f0623fc8a5`
 
 ## Pull request link
 
-- Pending Draft PR creation after push.
+- https://github.com/test3457890/Equity-Lens/pull/16 (Draft PR #16)
 
 ## Tests performed and actual results
 
