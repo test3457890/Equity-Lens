@@ -13,3 +13,9 @@ PR 10 pinned the primary CI actions to the same immutable commits as the portabl
 The initial optional audit found 17 vulnerability entries in pip and setuptools. The release-staging branch upgrades both audited environments and adds an independent published-version PyTorch advisory query because the exact CPU wheel has a local version suffix unavailable on PyPI. Neither query verifies the native wheel's complete vulnerability status. Keep the original audit evidence; do not suppress unresolved findings.
 
 The optional audit retest identified a PyTorch 2.12.1 published-version advisory and setuptools downgrade enforced by the old CPU package. Candidate PyTorch 2.13.0 with patched pip/setuptools constraints is staged; verify full dependency consistency and audit evidence before distribution. No ignore lists were added.
+
+## Open advisory: Pillow 13.0.0
+
+Checked 2026-12-28. Pillow 13.0.0 is affected by [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9): `ImageMath` integer division can crash the process on a crafted image. 13.0.0 is the newest release and no fixed version exists. Older versions are not an option because they carry many advisories that 13.0.0 fixes.
+
+This project does not use `ImageMath`. The dependency audit still reports the finding and fails on purpose; it is not on any ignore list. When a fixed Pillow is released, update the pin in `requirements.txt` and rerun the audit.
