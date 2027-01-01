@@ -71,6 +71,27 @@ def test_small_cell_suppression():
     assert all(g["group"] != "Tiny Group" for g in report["metrics"]["groups"])
 
 
+def test_one_small_group_cannot_be_worked_out_from_the_totals():
+    df, prov = et.generate_synthetic_template_dataset(n=1200, seed=19, missing_rate=0.0)
+    df.loc[df.index[:15], "group"] = "Tiny Group"
+    metrics = et.evaluate_synthetic_dataset(df, features=["signal"], provenance=prov, seed=19)["metrics"]
+    assert "Tiny Group" in metrics["suppressed_groups"] and len(metrics["suppressed_groups"]) >= 2
+    assert metrics["groups"]
+    rest = {k: metrics["overall"][k] - sum(g[k] for g in metrics["groups"]) for k in ("tp", "tn", "fp", "fn")}
+    assert min(rest["tn"] + rest["fp"], rest["tp"] + rest["fn"]) >= et.MIN_CELL
+
+
+@pytest.mark.parametrize("cells,hidden", [
+    ({"A": (90, 90), "B": (80, 80)}, set()),
+    ({"A": (90, 90), "B": (80, 80), "C": (3, 4)}, {"B", "C"}),
+    ({"A": (90, 90), "B": (80, 80), "C": (3, 4), "D": (2, 9)}, {"B", "C", "D"}),
+    ({"A": (90, 90), "C": (24, 40), "D": (24, 40)}, {"C", "D"}),
+    ({"A": (90, 90), "C": (3, 4)}, {"A", "C"}),
+])
+def test_groups_to_hide(cells, hidden):
+    assert et._groups_to_hide(cells) == hidden
+
+
 def test_compare_runs_and_audit_summary_claims():
     df, prov = et.generate_synthetic_template_dataset(n=1200, seed=21, missing_rate=0.10)
     base = et.evaluate_synthetic_dataset(df, ["signal", "context", "proxy"], provenance=prov, missing_strategy="indicator_median", seed=21)

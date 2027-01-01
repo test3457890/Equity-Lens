@@ -17,6 +17,7 @@ Every call to `validate_template_inputs(...)` or `evaluate_synthetic_dataset(...
 - `complete_case`: drops rows containing any missing feature and reports `dropped_by_group`.
 - Every metric block reports Wilson 95% confidence intervals (`accuracy_ci`, `fpr_ci`, `fnr_ci`, `selection_ci`) alongside subgroup disparity gaps (`fpr_gap`, `fnr_gap`, `eo_gap`, `selection_gap`).
 - Subgroups with fewer than `MIN_CELL` (`25`) positive or negative rows are suppressed (`suppressed_groups`, `suppressed_count`).
+- Because the overall totals are shown, one hidden group could be found by subtraction. The smallest other groups are then hidden too, until at least two are hidden and together they have `MIN_CELL` rows of each outcome. Row and missing-value counts per group are still shown.
 
 ## Comparison and unsupported-claim checks
 

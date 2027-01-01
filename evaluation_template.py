@@ -194,6 +194,21 @@ def _rates_with_ci(y: np.ndarray, pred: np.ndarray) -> dict[str, Any]:
     }
 
 
+def _groups_to_hide(cells: dict[str, tuple[int, int]]) -> set[str]:
+    """Return the groups to leave out, given (negative, positive) counts for each group.
+
+    The overall totals are public. Subtracting the shown groups from them gives the hidden ones together,
+    so at least two groups must be hidden and together they must reach the minimum in both classes.
+    """
+    hidden = {label for label, counts in cells.items() if min(counts) < MIN_CELL}
+    while hidden and len(hidden) < len(cells):
+        rest = [sum(cells[label][k] for label in hidden) for k in (0, 1)]
+        if len(hidden) >= 2 and min(rest) >= MIN_CELL:
+            break
+        hidden.add(min(cells.keys() - hidden, key=lambda label: (sum(cells[label]), label)))
+    return hidden
+
+
 def _aggregate_summary(
     y: np.ndarray,
     pred: np.ndarray,
@@ -202,13 +217,16 @@ def _aggregate_summary(
 ) -> dict[str, Any]:
     overall = _rates_with_ci(y, pred)
     group_rows: list[dict[str, Any]] = []
-    suppressed_groups: list[str] = []
-    for label in sorted(set(groups.tolist())):
+    labels = sorted(set(groups.tolist()))
+    hidden = _groups_to_hide({
+        str(label): (int(np.sum(y[groups == label] == 0)), int(np.sum(y[groups == label] == 1))) for label in labels
+    })
+    suppressed_groups = sorted(hidden)
+    for label in labels:
         mask = groups == label
         yy = y[mask]
         pp = pred[mask]
-        if min(int(np.sum(yy == 0)), int(np.sum(yy == 1))) < MIN_CELL:
-            suppressed_groups.append(str(label))
+        if str(label) in hidden:
             continue
         group_rows.append({"group": str(label), **_rates_with_ci(yy, pp)})
 
